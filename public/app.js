@@ -1,117 +1,144 @@
 import { Chess } from '/vendor/chess.js';
 
-/* ============ i18n ============ */
+/* ============ i18n: Português + Español (Argentina) only ============ */
 const STR = {
-  ar: {
-    appName:'شطرنج الملوك', appTag:'منصة الشطرنج العربية', welcome:'مرحباً', settings:'الإعدادات',
-    rules:'قوانين الشطرنج', howTo:'كيف تلعب', support:'الدعم',
-    heroTitle:'لعبة الملوك، بتجربة تليق بها',
-    heroSub:'العب ضد محرك شطرنج حقيقي، أو أنشئ غرفة خاصة وادعُ صديقك برابط واحد — دون تسجيل.',
-    vsComputer:'العب ضد الكمبيوتر', vsComputerSub:'أربعة مستويات قوة حقيقية بمحرك Stockfish',
-    vsFriend:'العب مع صديق', vsFriendSub:'غرفة خاصة ورابط دعوة ومزامنة مباشرة',
-    back:'→ رجوع', chooseLevel:'اختر مستوى الكمبيوتر',
-    beginner:'مبتدئ', intermediate:'متوسط', advanced:'متقدم', expert:'خبير', expertSub:'أقوى إعداد عملي',
-    yourColor:'لونك', white:'الأبيض ♔', black:'الأسود ♚', random:'عشوائي', startGame:'ابدأ المباراة',
-    createRoom:'إنشاء غرفة', joinRoom:'الانضمام إلى غرفة', timeControl:'الوقت لكل لاعب',
-    unlimited:'بلا حد', min:'دقائق', minute:'دقيقة', nicknameOpt:'اسم مستعار (اختياري)',
-    roomCode:'رمز الغرفة', joinHint:'أو افتح رابط الدعوة الذي أرسله صديقك مباشرة.',
-    inviteLink:'رابط الدعوة', copy:'نسخ', copied:'تم النسخ ✓', moves:'النقلات',
-    footer:'شطرنج الملوك — محرك Stockfish مفتوح المصدر (GPL-3.0)', promoteTo:'رقِّ البيدق إلى',
-    you:'أنت', friend:'صديقك', computer:'الكمبيوتر', waitingFriend:'بانتظار انضمام صديقك…',
-    waitingSub:'أرسل له رابط الدعوة أو رمز الغرفة من اللوحة الجانبية.',
-    yourTurn:'دورك', oppTurn:'دور الخصم', thinking:'الكمبيوتر يفكّر…', check:'كش!',
-    connected:'متصل', reconnecting:'جارٍ إعادة الاتصال…', disconnected:'انقطع الاتصال',
-    oppConnected:'الخصم متصل', oppDisconnected:'الخصم غير متصل حالياً — ستستمر المباراة عند عودته',
-    flip:'قلب اللوحة', resign:'استسلام', draw:'عرض تعادل', rematch:'مباراة جديدة (إعادة)',
-    newGame:'مباراة جديدة', undo:'تراجع', hint:'تحليل معلن (تلميح)', analysing:'جارٍ التحليل…',
-    home:'القائمة الرئيسية', inspect:'معاينة اللوحة',
-    drawOffered:'عرض عليك الخصم التعادل', accept:'قبول', decline:'رفض',
-    drawWaiting:'أرسلت عرض تعادل — بانتظار رد الخصم',
-    rematchOffered:'طلب الخصم مباراة إعادة (ستتبادل الألوان)', rematchWaiting:'طلبت مباراة إعادة — بانتظار الخصم',
-    youWin:'فزت! 🎉', youLose:'خسرت المباراة', drawResult:'انتهت بالتعادل',
-    reason_checkmate:'كش مات', reason_stalemate:'جمود (لا نقلات قانونية)', reason_resign:'بالاستسلام',
-    reason_agreement:'باتفاق الطرفين', reason_timeout:'بانتهاء الوقت', reason_insufficient:'لعدم كفاية القطع للمات',
-    reason_threefold:'بتكرار الوضع ثلاث مرات', reason_fifty:'بقاعدة الخمسين نقلة',
-    whiteWins:'فاز الأبيض', blackWins:'فاز الأسود',
-    err_ROOM_NOT_FOUND:'الغرفة غير موجودة. تحقق من الرمز.', err_ROOM_FULL:'هذه الغرفة ممتلئة (لاعبان بالفعل).',
-    err_ILLEGAL_MOVE:'نقلة غير قانونية.', err_NOT_YOUR_TURN:'ليس دورك الآن.',
-    err_GAME_NOT_ACTIVE:'المباراة غير نشطة.', err_RATE_LIMITED:'محاولات كثيرة — انتظر قليلاً.',
-    err_SERVER_ERROR:'حدث خطأ في الخادم. حاول مجدداً.', err_TIMEOUT:'انتهى وقتك.',
-    err_NOT_A_PLAYER:'أنت لست لاعباً في هذه الغرفة.', err_generic:'حدث خطأ. حاول مجدداً.',
-    enterCode:'أدخل رمز الغرفة أولاً.', creating:'جارٍ إنشاء الغرفة…', joining:'جارٍ الانضمام…',
-    analysisBest:'أفضل نقلة بحسب التحليل المعلن:', analysisNote:'هذا تحليل شفاف بمحرك Stockfish، متاح في وضع الكمبيوتر أو بعد انتهاء مباراة الصديق.',
-    theme:'مظهر اللوحة', themeClassic:'كلاسيكي', themeEmerald:'زمردي', themeSlate:'رمادي',
-    sound:'الصوت', highlights:'إبراز النقلات القانونية', animations:'الحركات والانتقالات', language:'اللغة',
-    materialAdv:'+',
+  pt: {
+    appName:'Xadrez dos Reis', appTag:'Plataforma de xadrez online', welcome:'Bem-vindo', settings:'Configurações',
+    rules:'Regras do xadrez', howTo:'Como jogar', support:'Suporte',
+    heroTitle:'O jogo dos reis, como ele merece',
+    heroSub:'Jogue contra um motor de xadrez de verdade ou crie uma sala privada e convide um amigo com um único link — sem cadastro.',
+    vsComputer:'Jogar contra o computador', vsComputerSub:'Quatro níveis reais de força com o motor Stockfish',
+    vsFriend:'Jogar com um amigo', vsFriendSub:'Sala privada, link de convite e sincronização ao vivo',
+    back:'← Voltar', chooseLevel:'Escolha o nível do computador',
+    beginner:'Iniciante', intermediate:'Intermediário', advanced:'Avançado', expert:'Especialista', expertSub:'Configuração prática mais forte',
+    yourColor:'Sua cor', white:'Brancas ♔', black:'Pretas ♚', random:'Aleatória', startGame:'Começar a partida',
+    createRoom:'Criar sala', joinRoom:'Entrar numa sala', timeControl:'Tempo por jogador',
+    unlimited:'Sem limite', min:'min', minute:'min', nicknameOpt:'Apelido (opcional)',
+    roomCode:'Código da sala', joinHint:'Ou abra diretamente o link de convite que seu amigo enviou.',
+    inviteLink:'Link de convite', copy:'Copiar', copied:'Copiado ✓', moves:'Lances',
+    footer:'Xadrez dos Reis — motor Stockfish de código aberto (GPL-3.0)', promoteTo:'Promover o peão a',
+    you:'Você', friend:'Seu amigo', computer:'Computador', waitingFriend:'Aguardando seu amigo entrar…',
+    waitingSub:'Envie o link de convite ou o código da sala no painel ao lado.',
+    yourTurn:'Sua vez', oppTurn:'Vez do adversário', thinking:'O computador está pensando…', check:'Xeque!',
+    connected:'Conectado', reconnecting:'Reconectando…', disconnected:'Conexão perdida',
+    oppConnected:'Adversário conectado', oppDisconnected:'Adversário offline — a partida continua quando ele voltar',
+    flip:'Virar o tabuleiro', resign:'Desistir', draw:'Oferecer empate', rematch:'Revanche',
+    newGame:'Nova partida', undo:'Desfazer', hint:'Análise aberta (dica)', analysing:'Analisando…',
+    home:'Menu principal', inspect:'Ver o tabuleiro',
+    drawOffered:'Seu adversário oferece empate', accept:'Aceitar', decline:'Recusar',
+    drawWaiting:'Oferta de empate enviada — aguardando resposta',
+    rematchOffered:'O adversário quer revanche (as cores trocam)', rematchWaiting:'Revanche pedida — aguardando o adversário',
+    youWin:'Você venceu! 🎉', youLose:'Você perdeu', drawResult:'Empate',
+    reason_checkmate:'por xeque-mate', reason_stalemate:'por rei afogado (sem lances legais)', reason_resign:'por desistência',
+    reason_agreement:'por acordo', reason_timeout:'por tempo', reason_insufficient:'por material insuficiente',
+    reason_threefold:'por tripla repetição', reason_fifty:'pela regra dos cinquenta lances',
+    whiteWins:'As brancas vencem', blackWins:'As pretas vencem',
+    err_ROOM_NOT_FOUND:'Sala não encontrada. Confira o código.', err_ROOM_FULL:'Esta sala está cheia (já há dois jogadores).',
+    err_ILLEGAL_MOVE:'Lance ilegal.', err_NOT_YOUR_TURN:'Não é a sua vez.',
+    err_GAME_NOT_ACTIVE:'A partida não está ativa.', err_RATE_LIMITED:'Tentativas demais — espere um pouco.',
+    err_SERVER_ERROR:'Erro no servidor. Tente de novo.', err_TIMEOUT:'Seu tempo acabou.',
+    err_NOT_A_PLAYER:'Você não é um jogador desta sala.', err_generic:'Algo deu errado. Tente de novo.',
+    err_AI_NOT_OWN_SEAT:'Você só pode controlar a IA do seu próprio lado.',
+    err_AI_NOT_ENABLED:'Ative primeiro a IA no jogo.', err_INVALID_AI_LEVEL:'Nível de IA inválido.',
+    enterCode:'Digite primeiro o código da sala.', creating:'Criando a sala…', joining:'Entrando…',
+    analysisBest:'Melhor lance segundo a análise aberta:',
+    analysisNote:'Análise transparente do Stockfish, disponível no modo computador ou depois que a partida com um amigo termina.',
+    theme:'Tema do tabuleiro', themeClassic:'Clássico', themeEmerald:'Esmeralda', themeSlate:'Ardósia',
+    sound:'Som', highlights:'Destacar lances legais', animations:'Animações', language:'Idioma',
+    mate:'mate',
+    aiEnable:'Ativar IA no jogo',
+    aiEnableSub:'Você ganha um botão no tabuleiro para alternar entre jogar você ou deixar a IA jogar por você. Seu adversário vê quando a IA está ativa.',
+    aiPanelTitle:'IA nesta partida', iPlay:'Eu jogo', aiPlay:'A IA joga', aiLevelLabel:'Nível da IA',
+    aiBadge:'IA jogando', humanBadge:'Humano jogando', aiThinking:'A IA está pensando…',
+    aiOnNotice:'{name} ativou a IA — agora a IA joga por esse lado.',
+    aiOffNotice:'{name} desativou a IA — voltou a jogar pessoalmente.',
+    aiEnabledNotice:'{name} ativou a opção de IA nesta partida.',
+    aiStatusOn:'A IA está jogando por você. Desligue quando quiser retomar.',
+    aiStatusOff:'Você está jogando. Ligue para a IA jogar por você.',
   },
-  en: {
-    appName:'Chess Kings', appTag:'Arabic-first chess platform', welcome:'Welcome', settings:'Settings',
-    rules:'Chess Rules', howTo:'How to Play', support:'Support',
-    heroTitle:'The game of kings, done properly',
-    heroSub:'Play against a real chess engine, or create a private room and invite a friend with one link — no registration.',
-    vsComputer:'Play vs Computer', vsComputerSub:'Four genuine strength levels powered by Stockfish',
-    vsFriend:'Play with a Friend', vsFriendSub:'Private room, invite link, live synchronisation',
-    back:'← Back', chooseLevel:'Choose computer level',
-    beginner:'Beginner', intermediate:'Intermediate', advanced:'Advanced', expert:'Expert', expertSub:'Strongest practical setting',
-    yourColor:'Your colour', white:'White ♔', black:'Black ♚', random:'Random', startGame:'Start game',
-    createRoom:'Create a Room', joinRoom:'Join a Room', timeControl:'Time per player',
-    unlimited:'Unlimited', min:'min', minute:'min', nicknameOpt:'Nickname (optional)',
-    roomCode:'Room code', joinHint:'Or simply open the invite link your friend sent you.',
-    inviteLink:'Invite link', copy:'Copy', copied:'Copied ✓', moves:'Moves',
-    footer:'Chess Kings — open-source Stockfish engine (GPL-3.0)', promoteTo:'Promote pawn to',
-    you:'You', friend:'Your friend', computer:'Computer', waitingFriend:'Waiting for your friend to join…',
-    waitingSub:'Send them the invite link or room code from the side panel.',
-    yourTurn:'Your turn', oppTurn:"Opponent's turn", thinking:'Computer is thinking…', check:'Check!',
-    connected:'Connected', reconnecting:'Reconnecting…', disconnected:'Connection lost',
-    oppConnected:'Opponent connected', oppDisconnected:'Opponent is offline — the game resumes when they return',
-    flip:'Flip board', resign:'Resign', draw:'Offer draw', rematch:'Rematch',
-    newGame:'New game', undo:'Undo', hint:'Open analysis (hint)', analysing:'Analysing…',
-    home:'Main menu', inspect:'Inspect board',
-    drawOffered:'Your opponent offers a draw', accept:'Accept', decline:'Decline',
-    drawWaiting:'Draw offer sent — waiting for reply',
-    rematchOffered:'Opponent wants a rematch (colours swap)', rematchWaiting:'Rematch requested — waiting for opponent',
-    youWin:'You win! 🎉', youLose:'You lose', drawResult:'Draw',
-    reason_checkmate:'by checkmate', reason_stalemate:'by stalemate', reason_resign:'by resignation',
-    reason_agreement:'by agreement', reason_timeout:'on time', reason_insufficient:'insufficient material',
-    reason_threefold:'by threefold repetition', reason_fifty:'by the fifty-move rule',
-    whiteWins:'White wins', blackWins:'Black wins',
-    err_ROOM_NOT_FOUND:'Room not found. Check the code.', err_ROOM_FULL:'This room is full (two players already).',
-    err_ILLEGAL_MOVE:'Illegal move.', err_NOT_YOUR_TURN:'It is not your turn.',
-    err_GAME_NOT_ACTIVE:'The game is not active.', err_RATE_LIMITED:'Too many attempts — wait a moment.',
-    err_SERVER_ERROR:'Server error. Please retry.', err_TIMEOUT:'Your time ran out.',
-    err_NOT_A_PLAYER:'You are not a player in this room.', err_generic:'Something went wrong. Please retry.',
-    enterCode:'Enter the room code first.', creating:'Creating room…', joining:'Joining…',
-    analysisBest:'Best move from open analysis:', analysisNote:'Transparent Stockfish analysis, available in computer mode or after a friend game ends.',
-    theme:'Board theme', themeClassic:'Classic', themeEmerald:'Emerald', themeSlate:'Slate',
-    sound:'Sound', highlights:'Highlight legal moves', animations:'Animations', language:'Language',
-    materialAdv:'+',
+  es: {
+    appName:'Ajedrez de los Reyes', appTag:'Plataforma de ajedrez en línea', welcome:'Bienvenido', settings:'Configuración',
+    rules:'Reglas del ajedrez', howTo:'Cómo jugar', support:'Ayuda',
+    heroTitle:'El juego de los reyes, como se merece',
+    heroSub:'Jugá contra un motor de ajedrez de verdad o creá una sala privada e invitá a un amigo con un solo enlace, sin registrarte.',
+    vsComputer:'Jugar contra la computadora', vsComputerSub:'Cuatro niveles reales de fuerza con el motor Stockfish',
+    vsFriend:'Jugar con un amigo', vsFriendSub:'Sala privada, enlace de invitación y sincronización en vivo',
+    back:'← Volver', chooseLevel:'Elegí el nivel de la computadora',
+    beginner:'Principiante', intermediate:'Intermedio', advanced:'Avanzado', expert:'Experto', expertSub:'La configuración práctica más fuerte',
+    yourColor:'Tu color', white:'Blancas ♔', black:'Negras ♚', random:'Aleatorio', startGame:'Empezar la partida',
+    createRoom:'Crear sala', joinRoom:'Unirse a una sala', timeControl:'Tiempo por jugador',
+    unlimited:'Sin límite', min:'min', minute:'min', nicknameOpt:'Apodo (opcional)',
+    roomCode:'Código de la sala', joinHint:'O abrí directamente el enlace de invitación que te mandó tu amigo.',
+    inviteLink:'Enlace de invitación', copy:'Copiar', copied:'Copiado ✓', moves:'Jugadas',
+    footer:'Ajedrez de los Reyes — motor Stockfish de código abierto (GPL-3.0)', promoteTo:'Coronar el peón como',
+    you:'Vos', friend:'Tu amigo', computer:'Computadora', waitingFriend:'Esperando a que se una tu amigo…',
+    waitingSub:'Mandale el enlace de invitación o el código de la sala desde el panel lateral.',
+    yourTurn:'Tu turno', oppTurn:'Turno del rival', thinking:'La computadora está pensando…', check:'¡Jaque!',
+    connected:'Conectado', reconnecting:'Reconectando…', disconnected:'Se cortó la conexión',
+    oppConnected:'Rival conectado', oppDisconnected:'Tu rival está desconectado: la partida sigue cuando vuelva',
+    flip:'Dar vuelta el tablero', resign:'Abandonar', draw:'Ofrecer tablas', rematch:'Revancha',
+    newGame:'Nueva partida', undo:'Deshacer', hint:'Análisis abierto (pista)', analysing:'Analizando…',
+    home:'Menú principal', inspect:'Ver el tablero',
+    drawOffered:'Tu rival te ofrece tablas', accept:'Aceptar', decline:'Rechazar',
+    drawWaiting:'Oferta de tablas enviada: esperando respuesta',
+    rematchOffered:'Tu rival quiere revancha (se cambian los colores)', rematchWaiting:'Revancha pedida: esperando a tu rival',
+    youWin:'¡Ganaste! 🎉', youLose:'Perdiste', drawResult:'Tablas',
+    reason_checkmate:'por jaque mate', reason_stalemate:'por rey ahogado (sin jugadas legales)', reason_resign:'por abandono',
+    reason_agreement:'por acuerdo', reason_timeout:'por tiempo', reason_insufficient:'por material insuficiente',
+    reason_threefold:'por triple repetición', reason_fifty:'por la regla de los cincuenta movimientos',
+    whiteWins:'Ganan las blancas', blackWins:'Ganan las negras',
+    err_ROOM_NOT_FOUND:'Sala no encontrada. Revisá el código.', err_ROOM_FULL:'Esta sala está llena (ya hay dos jugadores).',
+    err_ILLEGAL_MOVE:'Jugada ilegal.', err_NOT_YOUR_TURN:'No es tu turno.',
+    err_GAME_NOT_ACTIVE:'La partida no está activa.', err_RATE_LIMITED:'Demasiados intentos: esperá un poco.',
+    err_SERVER_ERROR:'Error en el servidor. Probá de nuevo.', err_TIMEOUT:'Se te acabó el tiempo.',
+    err_NOT_A_PLAYER:'No sos un jugador de esta sala.', err_generic:'Algo salió mal. Probá de nuevo.',
+    err_AI_NOT_OWN_SEAT:'Solo podés controlar la IA de tu propio lado.',
+    err_AI_NOT_ENABLED:'Primero activá la IA en la partida.', err_INVALID_AI_LEVEL:'Nivel de IA no válido.',
+    enterCode:'Primero ingresá el código de la sala.', creating:'Creando la sala…', joining:'Uniéndote…',
+    analysisBest:'Mejor jugada según el análisis abierto:',
+    analysisNote:'Análisis transparente de Stockfish, disponible en el modo computadora o cuando termina una partida con un amigo.',
+    theme:'Tema del tablero', themeClassic:'Clásico', themeEmerald:'Esmeralda', themeSlate:'Pizarra',
+    sound:'Sonido', highlights:'Resaltar jugadas legales', animations:'Animaciones', language:'Idioma',
+    mate:'mate',
+    aiEnable:'Activar IA en la partida',
+    aiEnableSub:'Vas a tener un botón en el tablero para alternar entre jugar vos o que la IA juegue por vos. Tu rival ve cuando la IA está activa.',
+    aiPanelTitle:'IA en esta partida', iPlay:'Juego yo', aiPlay:'Juega la IA', aiLevelLabel:'Nivel de la IA',
+    aiBadge:'IA jugando', humanBadge:'Humano jugando', aiThinking:'La IA está pensando…',
+    aiOnNotice:'{name} activó la IA: ahora la IA juega de ese lado.',
+    aiOffNotice:'{name} desactivó la IA y volvió a jugar en persona.',
+    aiEnabledNotice:'{name} activó la opción de IA en esta partida.',
+    aiStatusOn:'La IA está jugando por vos. Apagala cuando quieras retomar.',
+    aiStatusOff:'Estás jugando vos. Encendela para que la IA juegue por vos.',
   },
 };
 const INFO = {
   welcome: {
-    ar:['مرحباً بك في شطرنج الملوك','<p>منصة شطرنج عربية فاخرة. العب ضد محرك Stockfish الحقيقي بأربعة مستويات، أو أنشئ غرفة خاصة وادعُ صديقك برابط واحد للعب المباشر من جهازين مختلفين — دون أي تسجيل.</p><p>التحليل بالمحرك متاح بشفافية كاملة في وضع الكمبيوتر وبعد انتهاء مباريات الأصدقاء.</p>'],
-    en:['Welcome to Chess Kings','<p>A premium Arabic-first chess platform. Play the real Stockfish engine at four levels, or create a private room and invite a friend with one link to play live from two devices — no registration.</p><p>Engine analysis is fully transparent: available in computer mode and after friend games end.</p>'],
+    pt:['Bem-vindo ao Xadrez dos Reis','<p>Uma plataforma de xadrez premium. Jogue contra o motor Stockfish de verdade em quatro níveis ou crie uma sala privada e convide um amigo com um único link para jogar ao vivo de dois aparelhos, sem cadastro.</p><p>A análise do motor é totalmente transparente: fica disponível no modo computador e depois que as partidas com amigos terminam. Na partida com um amigo, quem ativar a IA joga com um botão visível para os dois lados.</p>'],
+    es:['Bienvenido a Ajedrez de los Reyes','<p>Una plataforma de ajedrez premium. Jugá contra el motor Stockfish de verdad en cuatro niveles o creá una sala privada e invitá a un amigo con un solo enlace para jugar en vivo desde dos dispositivos, sin registrarte.</p><p>El análisis del motor es totalmente transparente: está disponible en el modo computadora y cuando terminan las partidas con amigos. En la partida con un amigo, quien active la IA juega con un botón visible para los dos lados.</p>'],
   },
   rules: {
-    ar:['قوانين الشطرنج','<ul><li>يتحرك كل نوع قطعة بحسب قواعده المعروفة، ولا يجوز ترك ملكك في كش.</li><li><b>التبييت:</b> نقل الملك خانتين نحو الرخ ثم الرخ إلى جانبه، إذا لم يتحرك أيٌّ منهما ولم يمر الملك عبر خانة مهددة.</li><li><b>الأخذ بالتجاوز (en passant):</b> إذا تقدم بيدق الخصم خانتين بجانب بيدقك، يمكنك أخذه كما لو تقدم خانة واحدة، في النقلة التالية فقط.</li><li><b>الترقية:</b> البيدق الذي يصل إلى الصف الأخير يُرقّى إلى وزير أو رخ أو فيل أو حصان.</li><li><b>التعادل:</b> بالجمود، أو اتفاق الطرفين، أو تكرار الوضع ثلاث مرات، أو قاعدة الخمسين نقلة، أو عدم كفاية القطع.</li><li>تنتهي المباراة بكش مات أو الاستسلام أو انتهاء الوقت (إن فُعّلت الساعة).</li></ul>'],
-    en:['Chess Rules','<ul><li>Each piece moves by its standard rules; you may never leave your king in check.</li><li><b>Castling:</b> king moves two squares toward a rook, rook hops beside it — only if neither has moved and the king does not pass through check.</li><li><b>En passant:</b> a pawn that advances two squares beside yours may be captured as if it moved one, on the next move only.</li><li><b>Promotion:</b> a pawn reaching the last rank promotes to queen, rook, bishop or knight.</li><li><b>Draws:</b> stalemate, agreement, threefold repetition, fifty-move rule, or insufficient material.</li><li>Games end by checkmate, resignation, or timeout when a clock is used.</li></ul>'],
+    pt:['Regras do xadrez','<ul><li>Cada peça se move pelas suas regras habituais; você nunca pode deixar seu rei em xeque.</li><li><b>Roque:</b> o rei anda duas casas em direção a uma torre e a torre pula para o lado dele — só se nenhum dos dois tiver se movido e o rei não passar por xeque.</li><li><b>Captura en passant:</b> um peão que avança duas casas ao lado do seu pode ser capturado como se tivesse avançado uma, somente no lance seguinte.</li><li><b>Promoção:</b> o peão que chega à última fileira vira dama, torre, bispo ou cavalo.</li><li><b>Empates:</b> rei afogado, acordo, tripla repetição, regra dos cinquenta lances ou material insuficiente.</li><li>A partida termina por xeque-mate, desistência ou tempo esgotado quando há relógio.</li></ul>'],
+    es:['Reglas del ajedrez','<ul><li>Cada pieza se mueve según sus reglas habituales; nunca podés dejar a tu rey en jaque.</li><li><b>Enroque:</b> el rey se mueve dos casillas hacia una torre y la torre salta a su lado, solo si ninguno de los dos se movió y el rey no pasa por jaque.</li><li><b>Captura al paso:</b> un peón que avanza dos casillas junto al tuyo puede capturarse como si hubiera avanzado una, solo en la jugada siguiente.</li><li><b>Coronación:</b> el peón que llega a la última fila se convierte en dama, torre, alfil o caballo.</li><li><b>Tablas:</b> rey ahogado, acuerdo, triple repetición, regla de los cincuenta movimientos o material insuficiente.</li><li>La partida termina por jaque mate, abandono o tiempo agotado cuando hay reloj.</li></ul>'],
   },
   how: {
-    ar:['كيف تلعب','<ul><li><b>ضد الكمبيوتر:</b> اختر المستوى ولونك ثم ابدأ. زر «تحليل معلن» يعرض أفضل نقلة بشفافية.</li><li><b>مع صديق:</b> أنشئ غرفة وانسخ رابط الدعوة وأرسله لصديقك، أو شارك رمز الغرفة. يدخل صديقك مباشرة إلى المباراة.</li><li>حرّك القطع بالنقر عليها ثم على الخانة الهدف، أو بالسحب والإفلات، ويعمل اللمس على الجوال.</li><li>إذا انقطع اتصالك أو حدّثت الصفحة، تعود تلقائياً إلى مقعدك ووضع مباراتك نفسه.</li></ul>'],
-    en:['How to Play','<ul><li><b>Vs computer:</b> pick a level and colour, then start. The open-analysis button transparently shows the best move.</li><li><b>With a friend:</b> create a room and send the invite link, or share the room code. Your friend lands straight in the game.</li><li>Move by clicking a piece then its destination, or drag and drop; touch works on mobile.</li><li>If you disconnect or refresh, you automatically return to your seat and exact position.</li></ul>'],
+    pt:['Como jogar','<ul><li><b>Contra o computador:</b> escolha o nível e a cor e comece. O botão de análise aberta mostra o melhor lance com transparência.</li><li><b>Com um amigo:</b> crie uma sala e envie o link de convite, ou compartilhe o código da sala. Seu amigo entra direto na partida.</li><li><b>IA na partida:</b> antes de jogar, ative a opção de IA se quiser. Dentro do tabuleiro, o botão «Eu jogo / A IA joga» liga e desliga a IA quando você quiser — e seu adversário sempre vê quem está jogando de cada lado.</li><li>Mova clicando numa peça e depois no destino, ou arrastando; o toque funciona no celular.</li><li>Se a conexão cair ou você atualizar a página, volta automaticamente ao seu lugar e à posição exata.</li></ul>'],
+    es:['Cómo jugar','<ul><li><b>Contra la computadora:</b> elegí el nivel y el color y empezá. El botón de análisis abierto muestra la mejor jugada con transparencia.</li><li><b>Con un amigo:</b> creá una sala y mandá el enlace de invitación, o compartí el código de la sala. Tu amigo entra directo a la partida.</li><li><b>IA en la partida:</b> antes de jugar, activá la opción de IA si querés. Dentro del tablero, el botón «Juego yo / Juega la IA» enciende y apaga la IA cuando quieras, y tu rival siempre ve quién está jugando de cada lado.</li><li>Movés tocando una pieza y después el destino, o arrastrando; en el celular funciona con el dedo.</li><li>Si se corta la conexión o actualizás la página, volvés automáticamente a tu lugar y a la posición exacta.</li></ul>'],
   },
   support: {
-    ar:['الدعم','<ul><li><b>صديقي لا يستطيع الدخول:</b> تأكد من نسخ رابط الدعوة كاملاً، وأن الغرفة لم تمتلئ بلاعبين.</li><li><b>انقطع الاتصال:</b> لا تغلق الرابط؛ ستعيد اللعبة الاتصال تلقائياً وتستعيد مباراتك. تحديث الصفحة آمن أيضاً.</li><li><b>الرمز لا يعمل:</b> الرموز 8 أحرف وأرقام، وتُدخل دون مسافات.</li><li><b>المحرك بطيء:</b> مستوى الخبير يفكّر أطول عمداً؛ جرّب مستوى أخف على الأجهزة الضعيفة.</li></ul>'],
-    en:['Support','<ul><li><b>My friend cannot join:</b> make sure the full invite link was copied and the room does not already have two players.</li><li><b>Connection dropped:</b> keep the tab open; the game reconnects and restores your match. Refreshing is safe too.</li><li><b>Code rejected:</b> codes are 8 characters with no spaces.</li><li><b>Engine feels slow:</b> Expert deliberately thinks longer; try a lighter level on weak devices.</li></ul>'],
+    pt:['Suporte','<ul><li><b>Meu amigo não consegue entrar:</b> confira se o link de convite foi copiado inteiro e se a sala já não tem dois jogadores.</li><li><b>A conexão caiu:</b> mantenha a aba aberta; o jogo reconecta e restaura sua partida. Atualizar a página também é seguro.</li><li><b>O código foi recusado:</b> os códigos têm 8 caracteres, sem espaços.</li><li><b>A IA está jogando por mim e quero voltar:</b> desligue o botão «Eu jogo / A IA joga» no painel ao lado; o controle volta na hora.</li><li><b>O motor parece lento:</b> o nível Especialista pensa mais de propósito; tente um nível mais leve em aparelhos fracos.</li></ul>'],
+    es:['Ayuda','<ul><li><b>Mi amigo no puede entrar:</b> fijate que el enlace de invitación se haya copiado completo y que la sala no tenga ya dos jugadores.</li><li><b>Se cortó la conexión:</b> dejá la pestaña abierta; el juego se reconecta y restaura tu partida. Actualizar la página también es seguro.</li><li><b>El código fue rechazado:</b> los códigos tienen 8 caracteres, sin espacios.</li><li><b>La IA está jugando por mí y quiero volver:</b> apagá el botón «Juego yo / Juega la IA» en el panel lateral; el control vuelve al instante.</li><li><b>El motor se siente lento:</b> el nivel Experto piensa más a propósito; probá un nivel más liviano en dispositivos débiles.</li></ul>'],
   },
 };
+
 
 /* ============ settings / state ============ */
 const $ = (s) => document.querySelector(s);
 const settings = Object.assign(
-  { lang:'ar', theme:'classic', sound:true, highlights:true, animations:true },
+  { lang:'pt', theme:'classic', sound:true, highlights:true, animations:true },
   JSON.parse(localStorage.getItem('chessKings.settings') || '{}'));
-const t = (k) => (STR[settings.lang] && STR[settings.lang][k]) || STR.ar[k] || k;
+// Only Português and Español (Argentina) exist; migrate any older preference.
+if (settings.lang !== 'pt' && settings.lang !== 'es') settings.lang = 'pt';
+const t = (k) => (STR[settings.lang] && STR[settings.lang][k]) || STR.pt[k] || k;
 function saveSettings(){ localStorage.setItem('chessKings.settings', JSON.stringify(settings)); }
 
 const GLYPH = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
@@ -135,6 +162,8 @@ let computerOver = false;
 let socket = null;
 let friend = null;             // {code, token, state, receivedAt}
 let overlayDismissedFor = null;
+let aiComputingFor = null;   // fen+version the friend-mode AI is computing for
+let aiGeneration = 0;        // bumped to discard in-flight AI results
 
 /* ============ sound ============ */
 let audioCtx = null;
@@ -247,10 +276,13 @@ function show(view){
   window.scrollTo({ top:0 });
 }
 function applyLanguage(){
-  document.documentElement.lang = settings.lang;
-  document.documentElement.dir = settings.lang === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.lang = settings.lang === 'es' ? 'es-AR' : 'pt';
+  document.documentElement.dir = 'ltr';
+  document.title = t('appName');
+  const meta = document.querySelector('meta[name="description"]');
+  if (meta) meta.setAttribute('content', t('heroSub'));
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  $('#langBtn').textContent = settings.lang === 'ar' ? 'English' : 'العربية';
+  $('#langBtn').textContent = settings.lang === 'pt' ? 'Español (Argentina)' : 'Português';
   document.body.dataset.theme = settings.theme;
   document.body.classList.toggle('no-anim', !settings.animations);
   if (mode) renderGame();
@@ -352,12 +384,21 @@ function playerBar(el, color){
     name = seat.nickname || (color === myColor ? t('you') : t('friend'));
     sub = !seat.occupied ? t('waitingFriend') : seat.connected ? '● ' + t('connected') : '○ ' + t('disconnected');
   }
+  let aiBadge = '';
+  if (mode === 'friend' && friend && friend.state) {
+    const seat = friend.state.seats[color];
+    if (seat.occupied && seat.aiOptIn) {
+      aiBadge = seat.aiActive
+        ? `<span class="ai-badge on">🤖 ${escapeHtml(t('aiBadge'))}</span>`
+        : `<span class="ai-badge">👤 ${escapeHtml(t('humanBadge'))}</span>`;
+    }
+  }
   const adv = (color === 'w' ? cap.diff : -cap.diff);
   const clocks = clockRemaining();
   el.innerHTML = `
     <div class="player-info">
       <span class="avatar" style="color:${color === 'w' ? '#faf5e6' : '#0d0a06'};text-shadow:0 0 3px rgba(243,234,216,.7)">${color === 'w' ? '♔' : '♚'}</span>
-      <span><span class="player-name">${escapeHtml(name)}</span>
+      <span><span class="player-name">${escapeHtml(name)}</span>${aiBadge}
       ${sub ? `<div class="player-sub">${escapeHtml(sub)}</div>` : ''}</span>
       <span class="captured">${cap.takenBy(color)}${adv > 0 ? `<small> +${adv}</small>` : ''}</span>
     </div>
@@ -383,7 +424,10 @@ function statusText(){
     if (s.status === 'waiting') return [t('waitingFriend'), t('waitingSub')];
     if (s.status === 'finished') return [resultText(), ''];
     const opp = s.seats[myColor === 'w' ? 'b' : 'w'];
-    const main = (s.turn === myColor ? t('yourTurn') : t('oppTurn')) + (s.inCheck ? ' · ' + t('check') : '');
+    const turnSeat = s.seats[s.turn];
+    const main = (turnSeat && turnSeat.aiActive
+      ? t('aiThinking')
+      : s.turn === myColor ? t('yourTurn') : t('oppTurn')) + (s.inCheck ? ' · ' + t('check') : '');
     return [main, opp.connected ? t('oppConnected') : t('oppDisconnected')];
   }
   if (computerOver) return [resultText(), ''];
@@ -406,7 +450,8 @@ function renderGame(){
   const ml = $('#moveList'); ml.innerHTML = html; ml.scrollTop = ml.scrollHeight;
   $('#fenInput').value = chess.fen();
   $('#pgnInput').value = chess.pgn();
-  renderInvite(); renderOffers(); renderControls(); renderOverlay();
+  renderInvite(); renderOffers(); renderAiPanel(); renderControls(); renderOverlay();
+  maybeFriendAiMove();
 }
 function renderInvite(){
   const showInvite = mode === 'friend' && friend;
@@ -436,6 +481,68 @@ function renderOffers(){
     else if (b.dataset.accept === '1') friendEmit('rematch', {});
     else friendEmit('rematchDecline', {});
   }));
+}
+function mySeat(){ return friend && friend.state ? friend.state.seats[myColor] : null; }
+function renderAiPanel(){
+  const box = $('#aiBox');
+  if (mode !== 'friend' || !friend || !friend.state) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const seat = mySeat();
+  box.classList.remove('hidden');
+  if (!seat || !seat.aiOptIn) {
+    box.innerHTML = `<h3>🤖 ${escapeHtml(t('aiPanelTitle'))}</h3>
+      <button class="ai-enable-btn" id="aiEnableBtn">${escapeHtml(t('aiEnable'))}</button>
+      <p>${escapeHtml(t('aiEnableSub'))}</p>`;
+    $('#aiEnableBtn').addEventListener('click', () => friendEmit('setAi', { aiOptIn:true }));
+    return;
+  }
+  box.innerHTML = `<h3>🤖 ${escapeHtml(t('aiPanelTitle'))}</h3>
+    <div class="ai-toggle-row">
+      <span class="ai-toggle-labels"><span>${seat.aiActive ? '🤖 ' + escapeHtml(t('aiPlay')) : '👤 ' + escapeHtml(t('iPlay'))}</span>
+      <small>${escapeHtml(seat.aiActive ? t('aiStatusOn') : t('aiStatusOff'))}</small></span>
+      <label class="switch"><input type="checkbox" id="aiActiveToggle" ${seat.aiActive ? 'checked' : ''} aria-label="${escapeHtml(t('aiPlay'))}"><span></span></label>
+    </div>
+    <div class="ai-levels"><small>${escapeHtml(t('aiLevelLabel'))}</small>
+      <div class="seg" id="aiLevelSeg">
+        ${Object.keys(LEVELS).map((l) => `<button data-ai-level="${l}" class="${seat.aiLevel === l ? 'active' : ''}">${escapeHtml(t(l))}</button>`).join('')}
+      </div></div>`;
+  $('#aiActiveToggle').addEventListener('change', (e) => {
+    if (!e.target.checked) { aiGeneration++; aiComputingFor = null; }
+    friendEmit('setAi', { aiActive: e.target.checked });
+  });
+  box.querySelectorAll('[data-ai-level]').forEach((b) => b.addEventListener('click', () => {
+    friendEmit('setAi', { aiLevel: b.dataset.aiLevel });
+  }));
+}
+/** If my AI is on and it is my turn, compute with Stockfish and submit
+ *  through the normal server-validated move path. Fully visible to both. */
+async function maybeFriendAiMove(){
+  if (mode !== 'friend' || !friend || !friend.state) return;
+  const s = friend.state;
+  const seat = s.seats[myColor];
+  if (s.status !== 'active' || s.turn !== myColor || !seat || !seat.aiActive) return;
+  const key = s.fen + '|' + s.version;
+  if (aiComputingFor === key) return;
+  aiComputingFor = key;
+  const gen = aiGeneration;
+  const fenAtStart = s.fen;
+  await new Promise((r) => setTimeout(r, 650)); // natural pacing
+  const stillValid = () => gen === aiGeneration && mode === 'friend' && friend && friend.state &&
+    friend.state.status === 'active' && friend.state.turn === myColor &&
+    friend.state.fen === fenAtStart && friend.state.seats[myColor].aiActive;
+  if (!stillValid()) { if (aiComputingFor === key) aiComputingFor = null; return; }
+  let uci = bookMove();
+  if (!uci) {
+    const cfg = LEVELS[seat.aiLevel] || LEVELS.intermediate;
+    const res = await engine.bestMove(fenAtStart, cfg);
+    uci = res.best;
+  }
+  if (aiComputingFor === key) aiComputingFor = null;
+  if (!stillValid() || !uci || uci === '(none)') return;
+  friendEmit('move', {
+    from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined,
+    clientMoveId: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
+    expectedVersion: friend.state.version,
+  });
 }
 function renderControls(){
   const c = $('#controls'); c.innerHTML = '';
@@ -489,7 +596,8 @@ function goHome(){
 /* ============ move input ============ */
 function myTurn(){
   if (mode === 'computer') return !computerOver && !engineThinking && chess.turn() === myColor;
-  if (mode === 'friend') return friend?.state?.status === 'active' && friend.state.turn === myColor;
+  if (mode === 'friend') return friend?.state?.status === 'active' && friend.state.turn === myColor &&
+    !(friend.state.seats[myColor] && friend.state.seats[myColor].aiActive);
   return false;
 }
 function selectSquare(name){
@@ -644,7 +752,7 @@ async function analyse(){
   hintSquares = { from:best.slice(0,2), to:best.slice(2,4) };
   const mate = /score mate (-?\d+)/.exec(info);
   const cp = /score cp (-?\d+)/.exec(info);
-  const evalText = mate ? ` · mate ${mate[1]}` : cp ? ` · ${(cp[1] / 100).toFixed(2)}` : '';
+  const evalText = mate ? ` · ${t('mate')} ${mate[1]}` : cp ? ` · ${(cp[1] / 100).toFixed(2)}` : '';
   box.innerHTML = `${t('analysisBest')} <b dir="ltr">${escapeHtml(san)}</b>${evalText}<br><small>${t('analysisNote')}</small>`;
   renderBoard();
 }
@@ -671,6 +779,15 @@ function ensureSocket(){
   socket.on('disconnect', () => setConn('bad'));
   socket.on('connect_error', () => setConn('mid'));
   socket.io.on('reconnect_attempt', () => setConn('mid'));
+  socket.on('aiToggle', (ev) => {
+    if (mode !== 'friend' || !friend || ev.code !== friend.code) return;
+    if (ev.color === myColor && !ev.aiActive) { aiGeneration++; aiComputingFor = null; }
+    const seat = friend.state ? friend.state.seats[ev.color] : null;
+    const name = (seat && seat.nickname) || (ev.color === myColor ? t('you') : t('friend'));
+    const key = ev.changed === 'active' ? (ev.aiActive ? 'aiOnNotice' : 'aiOffNotice')
+      : ev.changed === 'optIn' && ev.aiOptIn ? 'aiEnabledNotice' : null;
+    if (key) toast(t(key).replace('{name}', name));
+  });
   socket.on('state', (state) => {
     if (mode === 'friend' && friend && state.code === friend.code) {
       const prevMoves = friend.state ? friend.state.moves.length : 0;
@@ -732,6 +849,7 @@ function createRoom(){
     timeControl: Number(document.querySelector('#clockSeg .active').dataset.clock),
     color: document.querySelector('#friendSideSeg .active').dataset.side,
     nickname: $('#nicknameInput').value.trim(),
+    aiOptIn: $('#aiOptInCreate').checked,
   }, (res) => {
     btn.disabled = false; btn.textContent = t('createRoom');
     if (!res || !res.ok) return toast(t('err_' + (res && res.error)) || t('err_generic'));
@@ -743,7 +861,7 @@ function joinRoom(code){
   if (!code) return toast(t('enterCode'));
   ensureSocket();
   const saved = JSON.parse(localStorage.getItem('chessKings.session.' + code) || 'null');
-  socket.emit('joinRoom', { code, token: saved ? saved.token : undefined, nickname: $('#nicknameInput').value.trim() }, (res) => {
+  socket.emit('joinRoom', { code, token: saved ? saved.token : undefined, nickname: $('#nicknameInput').value.trim(), aiOptIn: $('#aiOptInJoin').checked }, (res) => {
     if (!res || !res.ok) {
       toast(t('err_' + (res && res.error)) || t('err_generic'));
       if (location.pathname.startsWith('/room/')) { history.replaceState(null, '', '/'); show('friend'); }
@@ -775,8 +893,8 @@ function openSettings(){
   openModal(t('settings'), `
     <div class="setting-row"><span>${t('language')}</span>
       <span class="seg">
-        <button data-set-lang="ar" class="${settings.lang === 'ar' ? 'active' : ''}">العربية</button>
-        <button data-set-lang="en" class="${settings.lang === 'en' ? 'active' : ''}">English</button>
+        <button data-set-lang="pt" class="${settings.lang === 'pt' ? 'active' : ''}">Português</button>
+        <button data-set-lang="es" class="${settings.lang === 'es' ? 'active' : ''}">Español (Argentina)</button>
       </span></div>
     <div class="setting-row"><span>${t('theme')}</span>
       <span class="seg">
@@ -809,11 +927,11 @@ document.querySelectorAll('[data-menu]').forEach((b) => b.addEventListener('clic
   $('#menu').classList.add('hidden');
   const key = b.dataset.menu;
   if (key === 'settings') return openSettings();
-  const [title, html] = INFO[key][settings.lang] || INFO[key].ar;
+  const [title, html] = INFO[key][settings.lang] || INFO[key].pt;
   openModal(title, html);
 }));
 $('#langBtn').addEventListener('click', () => {
-  settings.lang = settings.lang === 'ar' ? 'en' : 'ar';
+  settings.lang = settings.lang === 'pt' ? 'es' : 'pt';
   saveSettings(); applyLanguage();
 });
 $('#brandBtn').addEventListener('click', goHome);

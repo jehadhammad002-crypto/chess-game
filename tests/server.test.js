@@ -33,10 +33,10 @@ function waitState(socket, predicate, timeout = 4000) {
 }
 async function makeGame(opts = {}) {
   const a = await connect();
-  const created = await emit(a, 'createRoom', { color: 'w', timeControl: opts.timeControl || 0, nickname: 'Alice' });
+  const created = await emit(a, 'createRoom', { color: 'w', timeControl: opts.timeControl || 0, nickname: 'Alice', aiOptIn: !!opts.aiOptInA, aiLevel: opts.aiLevelA });
   assert.equal(created.ok, true);
   const b = await connect();
-  const joined = await emit(b, 'joinRoom', { code: created.code, nickname: 'Bob' });
+  const joined = await emit(b, 'joinRoom', { code: created.code, nickname: 'Bob', aiOptIn: !!opts.aiOptInB, aiLevel: opts.aiLevelB });
   assert.equal(joined.ok, true);
   return { a, b, code: created.code, aToken: created.token, bToken: joined.token, created, joined };
 }
@@ -81,6 +81,17 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
     assert.equal(r.status, 200, p);
     assert.ok((await r.text()).length > 100, p + ' has content');
   }
+  const indexHtml = await (await fetch(BASE + '/')).text();
+  assert.match(indexHtml, /<html lang="pt" dir="ltr">/);
+  assert.match(indexHtml, /Xadrez dos Reis/);
+  assert.match(indexHtml, /Ativar IA no jogo/);
+  assert.ok(!/[\u0600-\u06FF]/.test(indexHtml), 'no Arabic UI text');
+  const appJs = await (await fetch(BASE + '/app.js')).text();
+  assert.match(appJs, /Português/);
+  assert.match(appJs, /Español \(Argentina\)/);
+  assert.match(appJs, /Activar IA en la partida/);
+  assert.ok(!/[\u0600-\u06FF]/.test(appJs), 'no Arabic strings in client');
+  assert.ok(!/data-set-lang="(ar|en)"/.test(appJs), 'only pt/es language options');
   const health = await (await fetch(BASE + '/healthz')).json();
   assert.equal(health.ok, true);
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
@@ -258,4 +269,70 @@ test('persistence file contains rooms with hashed tokens only', async () => {
   assert.ok(raw.includes(g.code));
   assert.ok(!raw.includes(g.aToken), 'plaintext token must not be stored');
   assert.ok(!raw.includes(g.bToken), 'plaintext token must not be stored');
+});
+
+test('transparent AI toggle: opt-in, broadcast to opponent, own seat only', async () => {
+  const g = await makeGame({ aiOptInA: true, aiLevelA: 'expert' });
+  // opt-in chosen before the game is visible to BOTH players from the start
+  assert.equal(g.created.state.seats.w.aiOptIn, true);
+  assert.equal(g.created.state.seats.w.aiActive, false);
+  assert.equal(g.created.state.seats.w.aiLevel, 'expert');
+  assert.equal(g.joined.state.seats.w.aiOptIn, true);
+  assert.equal(g.joined.state.seats.b.aiOptIn, false);
+
+  // cannot switch the AI on without opting in first
+  let res = await emit(g.b, 'setAi', { code: g.code, token: g.bToken, aiActive: true });
+  assert.equal(res.ok, false); assert.equal(res.error, 'AI_NOT_ENABLED');
+  // cannot toggle the opponent's seat
+  res = await emit(g.b, 'setAi', { code: g.code, token: g.bToken, targetColor: 'w', aiActive: false });
+  assert.equal(res.ok, false); assert.equal(res.error, 'AI_NOT_OWN_SEAT');
+  // invalid level rejected
+  res = await emit(g.a, 'setAi', { code: g.code, token: g.aToken, aiLevel: 'godlike' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'INVALID_AI_LEVEL');
+
+  // white turns AI on: black sees it in state AND gets an aiToggle event
+  const blackSeesState = waitState(g.b, (st) => st.seats.w.aiActive === true);
+  const blackSeesEvent = new Promise((resolve) => g.b.once('aiToggle', resolve));
+  res = await emit(g.a, 'setAi', { code: g.code, token: g.aToken, aiActive: true });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.seats.w.aiActive, true);
+  assert.equal((await blackSeesState).seats.w.aiActive, true);
+  const ev = await blackSeesEvent;
+  assert.equal(ev.color, 'w'); assert.equal(ev.aiActive, true); assert.equal(ev.changed, 'active');
+
+  // level change is also broadcast
+  const blackSeesLevel = waitState(g.b, (st) => st.seats.w.aiLevel === 'beginner');
+  res = await emit(g.a, 'setAi', { code: g.code, token: g.aToken, aiLevel: 'beginner' });
+  assert.equal(res.ok, true);
+  await blackSeesLevel;
+
+  // black opts in during the game, then turns AI on too (both sides)
+  res = await emit(g.b, 'setAi', { code: g.code, token: g.bToken, aiOptIn: true, aiActive: true, aiLevel: 'advanced' });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.seats.b.aiActive, true);
+  assert.equal(res.state.seats.b.aiLevel, 'advanced');
+
+  // white turns AI off again; black sees that too
+  const blackSeesOff = waitState(g.b, (st) => st.seats.w.aiActive === false);
+  res = await emit(g.a, 'setAi', { code: g.code, token: g.aToken, aiActive: false });
+  assert.equal(res.ok, true);
+  await blackSeesOff;
+});
+
+test('AI state persists across disconnect/reconnect', async () => {
+  const g = await makeGame({ aiOptInA: true, aiLevelA: 'advanced' });
+  let res = await emit(g.a, 'setAi', { code: g.code, token: g.aToken, aiActive: true });
+  assert.equal(res.ok, true);
+  g.a.disconnect();
+  await new Promise((r) => setTimeout(r, 250));
+  const a2 = await connect();
+  res = await emit(a2, 'joinRoom', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.seats.w.aiOptIn, true);
+  assert.equal(res.state.seats.w.aiActive, true);
+  assert.equal(res.state.seats.w.aiLevel, 'advanced');
+  // persisted file carries the AI state too
+  await new Promise((r) => setTimeout(r, 300));
+  const raw = fs.readFileSync(dataFile, 'utf8');
+  assert.ok(raw.includes('"aiActive":true'), 'AI state persisted');
 });

@@ -2,8 +2,9 @@
 /**
  * Chess Platform server — server-authoritative multiplayer.
  * Storage: PostgreSQL when DATABASE_URL is set, otherwise atomic JSON file.
- * Engine help is transparent only (computer mode / post-game analysis in the
- * client). There is deliberately no hidden assistance of any kind.
+ * Engine help is transparent only: computer mode, post-game analysis, and a
+ * clearly visible in-game AI toggle in friend mode that BOTH players see.
+ * There is deliberately no hidden assistance of any kind.
  */
 const path = require('path');
 const fs = require('fs');
@@ -90,6 +91,24 @@ function newCode() {
 }
 const cleanNickname = (n) => (typeof n === 'string' ? n.trim().slice(0, 24) : '');
 const other = (c) => (c === 'w' ? 'b' : 'w');
+const AI_LEVELS = ['beginner', 'intermediate', 'advanced', 'expert'];
+const cleanAiLevel = (l) => (AI_LEVELS.includes(l) ? l : 'intermediate');
+/** Transparent in-game AI state for a seat (visible to BOTH players). */
+function aiFields(payload = {}) {
+  return {
+    aiOptIn: payload.aiOptIn === true,
+    aiActive: false,
+    aiLevel: cleanAiLevel(payload.aiLevel),
+  };
+}
+function ensureAiFields(seat) {
+  if (!seat) return seat;
+  if (typeof seat.aiOptIn !== 'boolean') seat.aiOptIn = false;
+  if (typeof seat.aiActive !== 'boolean') seat.aiActive = false;
+  seat.aiLevel = cleanAiLevel(seat.aiLevel);
+  if (!seat.aiOptIn) seat.aiActive = false;
+  return seat;
+}
 
 function chessOf(room) {
   const chess = new Chess();
@@ -144,8 +163,12 @@ function publicState(room, yourColor) {
   };
 }
 function seatView(seat) {
-  if (!seat) return { occupied: false, connected: false, nickname: '' };
-  return { occupied: true, connected: !!seat.connected, nickname: seat.nickname || '' };
+  if (!seat) return { occupied: false, connected: false, nickname: '', aiOptIn: false, aiActive: false, aiLevel: 'intermediate' };
+  ensureAiFields(seat);
+  return {
+    occupied: true, connected: !!seat.connected, nickname: seat.nickname || '',
+    aiOptIn: seat.aiOptIn, aiActive: seat.aiActive, aiLevel: seat.aiLevel,
+  };
 }
 
 function finishIfEnded(room, chess) {
@@ -258,7 +281,7 @@ io.on('connection', (socket) => {
         processedMoveIds: [],
         clock: { initialMs: clockSec * 1000, whiteMs: clockSec * 1000, blackMs: clockSec * 1000, running: null, lastTickAt: null },
       };
-      room.seats[color] = { tokenHash: hashToken(token), nickname: cleanNickname(payload.nickname), connected: true, socketId: socket.id };
+      room.seats[color] = { tokenHash: hashToken(token), nickname: cleanNickname(payload.nickname), connected: true, socketId: socket.id, ...aiFields(payload) };
       await store.save(room);
       socket.join(code); socket.data.code = code; socket.data.color = color;
       ok(ack, { code, token, color, state: publicState(room, color) });
@@ -279,11 +302,15 @@ io.on('connection', (socket) => {
           color = !room.seats.w ? 'w' : !room.seats.b ? 'b' : null;
           if (!color) return err(ack, 'ROOM_FULL');
           token = newToken();
-          room.seats[color] = { tokenHash: hashToken(token), nickname: cleanNickname(payload.nickname), connected: true, socketId: socket.id };
+          room.seats[color] = { tokenHash: hashToken(token), nickname: cleanNickname(payload.nickname), connected: true, socketId: socket.id, ...aiFields(payload) };
         } else {
           room.seats[color].connected = true;
           room.seats[color].socketId = socket.id;
+          ensureAiFields(room.seats[color]);
           if (payload.nickname) room.seats[color].nickname = cleanNickname(payload.nickname);
+          // Opting in from the join screen also applies when reclaiming a seat.
+          if (payload.aiOptIn === true) room.seats[color].aiOptIn = true;
+          if (payload.aiLevel !== undefined) room.seats[color].aiLevel = cleanAiLevel(payload.aiLevel);
         }
         if (room.seats.w && room.seats.b && room.status === 'waiting') {
           room.status = 'active';
@@ -383,6 +410,7 @@ io.on('connection', (socket) => {
     if (room.rematchOffer === color) return ok(ack, { state: publicState(room, color) });
     // both agreed: reset, swap colours (seats keep their tokens)
     const tmp = room.seats.w; room.seats.w = room.seats.b; room.seats.b = tmp;
+    for (const c of ['w', 'b']) if (room.seats[c]) { ensureAiFields(room.seats[c]); room.seats[c].aiActive = false; }
     room.moves = []; room.result = null; room.drawOffer = null; room.rematchOffer = null;
     room.processedMoveIds = [];
     room.status = room.seats.w && room.seats.b ? 'active' : 'waiting';
@@ -401,6 +429,32 @@ io.on('connection', (socket) => {
       room.rematchOffer = null; room.version++;
       await persistAndBroadcast(room);
     }
+    ok(ack, { state: publicState(room, color) });
+  }));
+
+  // Transparent in-game AI toggle: a player may only control their OWN seat,
+  // and the resulting state is broadcast to both players (never hidden).
+  socket.on('setAi', (payload = {}, ack) => authed(payload, ack, async (room, color) => {
+    const target = payload.targetColor || payload.color;
+    if (target && target !== color) return err(ack, 'AI_NOT_OWN_SEAT');
+    const seat = ensureAiFields(room.seats[color]);
+    if (payload.aiLevel !== undefined && !AI_LEVELS.includes(payload.aiLevel)) return err(ack, 'INVALID_AI_LEVEL');
+    const wasOptIn = seat.aiOptIn;
+    const wasActive = seat.aiActive;
+    if (payload.aiOptIn !== undefined) seat.aiOptIn = payload.aiOptIn === true;
+    if (payload.aiLevel !== undefined) seat.aiLevel = payload.aiLevel;
+    if (payload.aiActive !== undefined) {
+      if (payload.aiActive === true && !seat.aiOptIn) return err(ack, 'AI_NOT_ENABLED');
+      seat.aiActive = payload.aiActive === true;
+    }
+    if (!seat.aiOptIn) seat.aiActive = false;
+    room.version++;
+    await persistAndBroadcast(room);
+    io.in(room.code).emit('aiToggle', {
+      code: room.code, color,
+      aiOptIn: seat.aiOptIn, aiActive: seat.aiActive, aiLevel: seat.aiLevel,
+      changed: wasActive !== seat.aiActive ? 'active' : wasOptIn !== seat.aiOptIn ? 'optIn' : 'level',
+    });
     ok(ack, { state: publicState(room, color) });
   }));
 
