@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>شطرنج الملوك</title>
-<meta name="description" content="منصة شطرنج فاخرة: العب ضد الكمبيوتر أو مع صديق برابط دعوة، بالوضع الكلاسيكي أو بالنرد.">
+<meta name="description" content="منصة شطرنج فاخرة: العب ضد الكمبيوتر أو مع صديق برابط دعوة، بالوضع الكلاسيكي أو بالنرد أو ببطاقات الحظ.">
+<meta name="theme-color" content="#0d1526">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="شطرنج الملوك">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='%23c9a45c'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
 </head>
 <body>
 <header class="topbar">
@@ -19,6 +26,7 @@
   </button>
   <div class="top-actions">
     <span id="connStatus" class="conn hidden"><span class="dot"></span><span id="connText"></span></span>
+    <button id="installBtn" class="chip-btn install-btn hidden" data-i18n="installApp">ثبّت التطبيق</button>
     <button id="langBtn" class="chip-btn">English</button>
     <div class="menu-wrap">
       <button id="menuBtn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="القائمة">⋯</button>
@@ -71,6 +79,11 @@
         <strong data-i18n="diceMode">بالنرد</strong>
         <small data-i18n="diceModeSub">ارمِ النرد في دورك والعب عدد الحركات الذي يظهر لك ورا بعضها. الكش ينهي الدور فوراً.</small>
       </button>
+      <button class="game-mode-card" data-gamemode="cards">
+        <span class="game-mode-icon">🃏</span>
+        <strong data-i18n="cardsMode">بطاقات الحظ</strong>
+        <small data-i18n="cardsModeSub">اسحب بطاقة عشوائية في دورك: حركة إضافية، درع، تجميد، تبديل، أو إحياء جندي.</small>
+      </button>
     </div>
     <h3 data-i18n="chooseLevel">اختر مستوى الكمبيوتر</h3>
     <div class="level-grid" id="levelGrid">
@@ -107,6 +120,11 @@
             <strong data-i18n="diceMode">بالنرد</strong>
             <small data-i18n="diceModeSub">ارمِ النرد في دورك والعب عدد الحركات الذي يظهر لك ورا بعضها. الكش ينهي الدور فوراً.</small>
           </button>
+          <button class="game-mode-card" data-gamemode="cards">
+            <span class="game-mode-icon">🃏</span>
+            <strong data-i18n="cardsMode">بطاقات الحظ</strong>
+            <small data-i18n="cardsModeSub">اسحب بطاقة عشوائية في دورك: حركة إضافية، درع، تجميد، تبديل، أو إحياء جندي.</small>
+          </button>
         </div>
         <label data-i18n="timeControl">الوقت لكل لاعب</label>
         <div class="seg wrap" id="clockSeg">
@@ -133,7 +151,7 @@
       </div>
       <div class="panel-card">
         <h3 data-i18n="joinRoom">الدخول إلى غرفة</h3>
-        <p class="hint" data-i18n="joinModeHint">وضع اللعب (كلاسيكي أو بالنرد) يحدده منشئ الغرفة، وستدخل الغرفة بنفس وضعها مباشرة.</p>
+        <p class="hint" data-i18n="joinModeHint">وضع اللعب (كلاسيكي أو بالنرد أو ببطاقات الحظ) يحدده منشئ الغرفة، وستدخل الغرفة بنفس وضعها مباشرة.</p>
         <label data-i18n="roomCode">كود الغرفة</label>
         <input id="joinCodeInput" maxlength="8" autocomplete="off" autocapitalize="characters" dir="ltr" class="code-input" placeholder="ABCD2345">
         <div class="ai-optin">
@@ -160,6 +178,16 @@
             <div class="dice-info">
               <strong id="diceTitle"></strong>
               <small id="diceStatus"></small>
+            </div>
+          </div>
+          <div id="cardPanel" class="card-panel hidden">
+            <button id="cardBtn" class="card-btn" aria-label="بطاقات الحظ">
+              <span id="cardFace" class="card-face"><span class="card-back">♞</span></span>
+            </button>
+            <div class="card-info">
+              <strong id="cardTitle"></strong>
+              <small id="cardStatus"></small>
+              <button id="cardCancelBtn" class="card-cancel hidden" data-i18n="cancelSelection">إلغاء الاختيار</button>
             </div>
           </div>
         </div>

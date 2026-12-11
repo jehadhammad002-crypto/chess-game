@@ -15,7 +15,7 @@ const STR = {
     createRoom:'إنشاء غرفة', joinRoom:'الدخول إلى غرفة', timeControl:'الوقت لكل لاعب',
     unlimited:'بدون حد', min:'دقائق', minute:'دقيقة', nicknameOpt:'الاسم المستعار (اختياري)',
     roomCode:'كود الغرفة', joinHint:'أو افتح رابط الدعوة الذي أرسله صديقك مباشرة.',
-    joinModeHint:'وضع اللعب (كلاسيكي أو بالنرد) يحدده منشئ الغرفة، وستدخل الغرفة بنفس وضعها مباشرة.',
+    joinModeHint:'وضع اللعب (كلاسيكي أو بالنرد أو ببطاقات الحظ) يحدده منشئ الغرفة، وستدخل الغرفة بنفس وضعها مباشرة.',
     inviteLink:'رابط الدعوة', copy:'نسخ', copied:'تم النسخ ✓', moves:'الحركات',
     footer:'شطرنج الملوك — محرك Stockfish مفتوح المصدر (GPL-3.0)', promoteTo:'رقِّ البيدق إلى',
     you:'أنت', friend:'صديقك', computer:'الكمبيوتر', waitingFriend:'بانتظار دخول صديقك…',
@@ -68,6 +68,30 @@ const STR = {
     diceRolledYou:'ظهر لك {n} — العب {n} من الحركات', diceRolledOpp:'ظهر للخصم {n}',
     movesLeftYou:'بقي لك {n} من الحركات', movesLeftOpp:'بقي للخصم {n} من الحركات',
     diceWaiting:'بانتظار بدء المباراة',
+    cardsMode:'بطاقات الحظ', cardsModeSub:'اسحب بطاقة عشوائية في دورك: حركة إضافية، درع، تجميد، تبديل، أو إحياء جندي.',
+    modeBadgeCards:'🃏 بطاقات الحظ', cardsTitle:'بطاقات الحظ', drawCard:'اسحب بطاقة', drawingCard:'البطاقة تنقلب…',
+    yourDraw:'دورك: اسحب بطاقة', oppDraw:'بانتظار سحب الخصم لبطاقة…', cardsWaiting:'بانتظار بدء المباراة',
+    card_extra:'حركة إضافية', card_shield:'درع', card_freeze:'تجميد', card_swap:'تبديل', card_revive:'إحياء جندي',
+    cardDesc_extra:'العب حركتين في هذا الدور. الكش في الحركة الأولى ينهي الدور فوراً.',
+    cardDesc_shield:'اختر قطعة من قطعك غير الملك لحمايتها؛ لا يمكن أخذها في دور الخصم التالي.',
+    cardDesc_freeze:'اختر قطعة من قطع الخصم غير الملك؛ لا يمكنها التحرك في دوره التالي.',
+    cardDesc_swap:'اختر قطعتين من قطعك غير الملك لتبديل مكانيهما، دون وضع أي ملك في كش.',
+    cardDesc_revive:'اختر مربعاً فارغاً في صف بداية جنودك لإحياء جندي أُخذ منك.',
+    cardConverted:'لم تكن بطاقة {from} قابلة للتنفيذ، فتحولت إلى حركة إضافية.',
+    cardDrawnYou:'سحبت بطاقة: {card}', cardDrawnOpp:'سحب الخصم بطاقة: {card}',
+    chooseShield:'اختر قطعة لحمايتها', chooseFreeze:'اختر قطعة لتجميدها',
+    chooseSwapFirst:'اختر القطعة الأولى للتبديل', chooseSwapSecond:'اختر القطعة الثانية للتبديل',
+    chooseRevive:'اختر مربعاً لإحياء الجندي', oppChoosingCard:'الخصم يختار هدف البطاقة…',
+    cardMovesLeftYou:'بقي لك {n} من الحركات', cardMovesLeftOpp:'بقي للخصم {n} من الحركات',
+    shieldBadge:'محمية بالدرع', freezeBadge:'مجمدة', cancelSelection:'إلغاء الاختيار',
+    frozenPassYou:'قطعك المتاحة مجمدة، فانتقل الدور للخصم.', frozenPassOpp:'قطع الخصم المتاحة مجمدة، فانتقل الدور إليك.',
+    err_CARD_NOT_DRAWN:'اسحب بطاقة أولاً قبل أن تتحرك.', err_CARD_NOT_RESOLVED:'اختر هدف البطاقة أولاً.',
+    err_CARD_ALREADY_DRAWN:'لقد سحبت بطاقة في هذا الدور.', err_NOT_CARDS_MODE:'هذه الغرفة ليست بوضع بطاقات الحظ.',
+    err_CARD_NOT_RESOLVING:'لا توجد بطاقة بانتظار اختيار هدف.', err_INVALID_CARD_TARGET:'هدف غير صالح لهذه البطاقة.',
+    installApp:'ثبّت التطبيق', installDone:'تم تثبيت التطبيق ✓',
+    installIos:'على آيفون أو آيباد: اكبس زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية».',
+    offlineNotice:'انقطع الاتصال بالإنترنت. اللعب مع صديق يحتاج إنترنت.',
+    onlineNotice:'عاد الاتصال بالإنترنت ✓',
   },
   en: {
     appName:'Chess Kings', appTag:'Online chess platform', welcome:'Welcome', settings:'Settings',
@@ -82,7 +106,7 @@ const STR = {
     createRoom:'Create room', joinRoom:'Join a room', timeControl:'Time per player',
     unlimited:'Unlimited', min:'min', minute:'min', nicknameOpt:'Nickname (optional)',
     roomCode:'Room code', joinHint:'Or open the invite link your friend sent you directly.',
-    joinModeHint:'The game mode (Classic or Dice) is set by the room creator; you will enter the room directly in its mode.',
+    joinModeHint:'The game mode (Classic, Dice or Luck Cards) is set by the room creator; you will enter the room directly in its mode.',
     inviteLink:'Invite link', copy:'Copy', copied:'Copied ✓', moves:'Moves',
     footer:'Chess Kings — open-source Stockfish engine (GPL-3.0)', promoteTo:'Promote pawn to',
     you:'You', friend:'Your friend', computer:'Computer', waitingFriend:'Waiting for your friend to join…',
@@ -135,24 +159,49 @@ const STR = {
     diceRolledYou:'You rolled {n} — play {n} moves', diceRolledOpp:'Opponent rolled {n}',
     movesLeftYou:'{n} moves left for you', movesLeftOpp:'{n} moves left for opponent',
     diceWaiting:'Waiting for the game to start',
+    cardsMode:'Luck Cards', cardsModeSub:'Draw a random card on your turn: Extra Move, Shield, Freeze, Swap, or Revive Pawn.',
+    modeBadgeCards:'🃏 Luck Cards', cardsTitle:'Luck Cards', drawCard:'Draw a card', drawingCard:'Flipping the card…',
+    yourDraw:'Your turn: draw a card', oppDraw:'Waiting for opponent to draw…', cardsWaiting:'Waiting for the game to start',
+    card_extra:'Extra Move', card_shield:'Shield', card_freeze:'Freeze', card_swap:'Swap', card_revive:'Revive Pawn',
+    cardDesc_extra:'Play two moves this turn. Giving check with the first ends your turn at once.',
+    cardDesc_shield:'Choose one of your pieces except the king to protect; it cannot be captured on your opponent’s next turn.',
+    cardDesc_freeze:'Choose an opponent piece except the king; it cannot move on their next turn.',
+    cardDesc_swap:'Choose two of your pieces except the king and swap their squares, without putting either king in check.',
+    cardDesc_revive:'Choose an empty square on your pawn-start rank to revive a captured pawn.',
+    cardConverted:'The {from} card could not be used, so it became an Extra Move.',
+    cardDrawnYou:'You drew: {card}', cardDrawnOpp:'Opponent drew: {card}',
+    chooseShield:'Choose a piece to protect', chooseFreeze:'Choose a piece to freeze',
+    chooseSwapFirst:'Choose the first piece to swap', chooseSwapSecond:'Choose the second piece to swap',
+    chooseRevive:'Choose a square for the revived pawn', oppChoosingCard:'Opponent is choosing the card target…',
+    cardMovesLeftYou:'{n} moves left for you', cardMovesLeftOpp:'{n} moves left for opponent',
+    shieldBadge:'Shielded', freezeBadge:'Frozen', cancelSelection:'Cancel selection',
+    frozenPassYou:'Your available pieces are frozen, so the turn passed to your opponent.',
+    frozenPassOpp:'Your opponent’s available pieces are frozen, so the turn passed to you.',
+    err_CARD_NOT_DRAWN:'Draw a card before moving.', err_CARD_NOT_RESOLVED:'Choose the card target first.',
+    err_CARD_ALREADY_DRAWN:'You already drew a card this turn.', err_NOT_CARDS_MODE:'This room is not in Luck Cards mode.',
+    err_CARD_NOT_RESOLVING:'No card is waiting for a target.', err_INVALID_CARD_TARGET:'Invalid target for this card.',
+    installApp:'Install app', installDone:'App installed ✓',
+    installIos:'On iPhone or iPad: tap Share in Safari, then “Add to Home Screen”.',
+    offlineNotice:'Internet connection lost. Friend games need internet.',
+    onlineNotice:'Internet connection is back ✓',
   },
 };
 const INFO = {
   welcome: {
-    ar:['مرحباً بك في شطرنج الملوك','<p>منصة شطرنج فاخرة. العب ضد محرك Stockfish الحقيقي بأربعة مستويات، أو أنشئ غرفة خاصة وادعُ صديقك برابط واحد للعب مباشرة من جهازين، دون تسجيل.</p><p>قبل اللعب تختار وضع المباراة: <b>كلاسيكي</b> تقليدي، أو <b>بالنرد</b> حيث ترمي حجر النرد في دورك وتلعب عدد الحركات الذي يظهر لك.</p><p>تحليل المحرك شفاف بالكامل: متاح ضد الكمبيوتر وبعد انتهاء مباريات الصديق، وزر الذكاء داخل مباراة الصديق ظاهر للطرفين دائماً.</p>'],
-    en:['Welcome to Chess Kings','<p>A premium chess platform. Play the real Stockfish engine at four levels, or create a private room and invite a friend with one link to play live from two devices, with no sign-up.</p><p>Before playing you choose the game mode: traditional <b>Classic</b>, or <b>Dice</b>, where you roll a die on your turn and play that many moves in a row.</p><p>Engine analysis is fully transparent: available vs the computer and after friend games end, and the in-game AI switch in a friend match is always visible to both players.</p>'],
+    ar:['مرحباً بك في شطرنج الملوك','<p>منصة شطرنج فاخرة. العب ضد محرك Stockfish الحقيقي بأربعة مستويات، أو أنشئ غرفة خاصة وادعُ صديقك برابط واحد للعب مباشرة من جهازين، دون تسجيل.</p><p>قبل اللعب تختار وضع المباراة: <b>كلاسيكي</b> تقليدي، أو <b>بالنرد</b> حيث ترمي حجر النرد في دورك وتلعب عدد الحركات الذي يظهر لك، أو <b>ببطاقات الحظ</b> حيث تسحب بطاقة عشوائية قبل حركتك.</p><p>يمكنك أيضاً تثبيت اللعبة كتطبيق بأيقونة على جهازك من زر «ثبّت التطبيق» عندما يظهر.</p><p>تحليل المحرك شفاف بالكامل: متاح ضد الكمبيوتر وبعد انتهاء مباريات الصديق، وزر الذكاء داخل مباراة الصديق ظاهر للطرفين دائماً.</p>'],
+    en:['Welcome to Chess Kings','<p>A premium chess platform. Play the real Stockfish engine at four levels, or create a private room and invite a friend with one link to play live from two devices, with no sign-up.</p><p>Before playing you choose the game mode: traditional <b>Classic</b>, or <b>Dice</b>, where you roll a die on your turn and play that many moves in a row, or <b>Luck Cards</b>, where you draw a random card before your move.</p><p>You can also install the game as an app with an icon on your device from the “Install app” button when it appears.</p><p>Engine analysis is fully transparent: available vs the computer and after friend games end, and the in-game AI switch in a friend match is always visible to both players.</p>'],
   },
   rules: {
-    ar:['قوانين الشطرنج','<ul><li>تتحرك كل قطعة حسب قوانينها المعتادة، ولا يجوز أبداً ترك ملكك في كش.</li><li><b>التبييت:</b> يتحرك الملك مربعين باتجاه قلعة وتقفز القلعة بجانبه، فقط إذا لم يتحرك أي منهما ولم يمر الملك بكش.</li><li><b>الأخذ بالتجاوز:</b> البيدق الذي يتقدم مربعين بجانب بيدقك يمكن أخذه كأنه تقدم مربعاً واحداً، في الحركة التالية فقط.</li><li><b>الترقية:</b> البيدق الذي يصل للصف الأخير يصبح وزيراً أو قلعة أو فيلاً أو حصاناً.</li><li><b>التعادل:</b> جمود الملك، الاتفاق، تكرار الوضع ثلاث مرات، قاعدة الخمسين حركة، أو عدم كفاية القطع.</li><li>تنتهي المباراة بكش ملك أو الاستسلام أو انتهاء الوقت عند وجود ساعة.</li></ul><h3>وضع النرد 🎲</h3><ul><li>في بداية دورك تكبس حجر النرد بجانب الرقعة، فيظهر رقم عشوائي من 1 إلى 6، وتلعب هذا العدد من الحركات القانونية ورا بعضها قبل انتقال الدور.</li><li>قوانين حركة القطع لا تتغير، ولا يجوز ترك ملكك في كش بعد أي حركة.</li><li>إذا عملت <b>كش</b> في نص حركاتك ينتهي دورك فوراً وتسقط الحركات الباقية، ليرد خصمك على الكش. والكش مات ينهي المباراة فوراً.</li><li>الأخذ بالتجاوز متاح فقط كأول حركة في الدور الذي يلي تقدم البيدق مربعين.</li><li>رمية النرد عشوائية من الخادم ويراها الطرفان، ولا يمكن إعادتها أو تغييرها بتحديث الصفحة.</li></ul>'],
-    en:['Chess rules','<ul><li>Each piece moves by its usual rules; you may never leave your king in check.</li><li><b>Castling:</b> the king moves two squares toward a rook and the rook jumps beside it, only if neither has moved and the king does not pass through check.</li><li><b>En passant:</b> a pawn that advances two squares beside yours may be captured as if it advanced one, only on the next move.</li><li><b>Promotion:</b> a pawn reaching the last rank becomes a queen, rook, bishop or knight.</li><li><b>Draws:</b> stalemate, agreement, threefold repetition, the fifty-move rule, or insufficient material.</li><li>The game ends by checkmate, resignation, or running out of time when a clock is used.</li></ul><h3>Dice mode 🎲</h3><ul><li>At the start of your turn, click the die beside the board. A random number from 1 to 6 appears, and you play that many legal moves in a row before the turn passes.</li><li>Piece movement rules are unchanged, and you may never leave your king in check after any move.</li><li>If you give <b>check</b> mid-sequence, your turn ends immediately and remaining moves are forfeited so your opponent can respond. Checkmate ends the game at once.</li><li>En passant is available only as the first move of the turn after a double pawn push.</li><li>The roll is generated randomly by the server, seen by both players, and cannot be re-rolled or changed by refreshing.</li></ul>'],
+    ar:['قوانين الشطرنج','<ul><li>تتحرك كل قطعة حسب قوانينها المعتادة، ولا يجوز أبداً ترك ملكك في كش.</li><li><b>التبييت:</b> يتحرك الملك مربعين باتجاه قلعة وتقفز القلعة بجانبه، فقط إذا لم يتحرك أي منهما ولم يمر الملك بكش.</li><li><b>الأخذ بالتجاوز:</b> البيدق الذي يتقدم مربعين بجانب بيدقك يمكن أخذه كأنه تقدم مربعاً واحداً، في الحركة التالية فقط.</li><li><b>الترقية:</b> البيدق الذي يصل للصف الأخير يصبح وزيراً أو قلعة أو فيلاً أو حصاناً.</li><li><b>التعادل:</b> جمود الملك، الاتفاق، تكرار الوضع ثلاث مرات، قاعدة الخمسين حركة، أو عدم كفاية القطع.</li><li>تنتهي المباراة بكش ملك أو الاستسلام أو انتهاء الوقت عند وجود ساعة.</li></ul><h3>وضع النرد 🎲</h3><ul><li>في بداية دورك تكبس حجر النرد بجانب الرقعة، فيظهر رقم عشوائي من 1 إلى 6، وتلعب هذا العدد من الحركات القانونية ورا بعضها قبل انتقال الدور.</li><li>قوانين حركة القطع لا تتغير، ولا يجوز ترك ملكك في كش بعد أي حركة.</li><li>إذا عملت <b>كش</b> في نص حركاتك ينتهي دورك فوراً وتسقط الحركات الباقية، ليرد خصمك على الكش. والكش مات ينهي المباراة فوراً.</li><li>الأخذ بالتجاوز متاح فقط كأول حركة في الدور الذي يلي تقدم البيدق مربعين.</li><li>رمية النرد عشوائية من الخادم ويراها الطرفان، ولا يمكن إعادتها أو تغييرها بتحديث الصفحة.</li></ul><h3>بطاقات الحظ 🃏</h3><ul><li>في بداية دورك تكبس رزمة البطاقات بجانب الرقعة فتسحب بطاقة عشوائية واحدة يراها الطرفان، ثم تنفذها وتلعب حركتك. لا حركة قبل السحب، ولا إعادة سحب.</li><li><b>حركة إضافية:</b> تلعب حركتين؛ الكش في الأولى ينهي الدور فوراً والكش مات ينهي المباراة.</li><li><b>درع:</b> تختار قطعة من قطعك غير الملك، فلا يمكن أخذها في دور الخصم التالي، ولو بالأخذ بالتجاوز. الدرع يتبع القطعة إذا تحركت وينتهي بعد دور الخصم.</li><li><b>تجميد:</b> تختار قطعة خصم غير الملك، فلا تتحرك في دوره التالي. إذا لم تبقَ له حركات مسموحة وهو في كش فهو كش ملك، وإن لم يكن في كش ينتقل الدور.</li><li><b>تبديل:</b> تبدل مكاني قطعتين من قطعك غير الملك، بشرط ألا يصبح أي ملك في كش؛ وتتحدث حقوق التبييت إذا شاركت قلعة.</li><li><b>إحياء جندي:</b> إذا أُخذ جندي منك تضع جندياً على مربع فارغ في صف بداية جنودك دون وضع ملك الخصم في كش. إذا تعذر ذلك تتحول البطاقة إلى حركة إضافية.</li><li>إذا بدأت دورك في كش تسحب البطاقة أولاً، ثم يجب أن تخرج حركتك من الكش. سحب البطاقة عشوائي من الخادم في غرفة الصديق ويُحفظ عند تحديث الصفحة.</li></ul>'],
+    en:['Chess rules','<ul><li>Each piece moves by its usual rules; you may never leave your king in check.</li><li><b>Castling:</b> the king moves two squares toward a rook and the rook jumps beside it, only if neither has moved and the king does not pass through check.</li><li><b>En passant:</b> a pawn that advances two squares beside yours may be captured as if it advanced one, only on the next move.</li><li><b>Promotion:</b> a pawn reaching the last rank becomes a queen, rook, bishop or knight.</li><li><b>Draws:</b> stalemate, agreement, threefold repetition, the fifty-move rule, or insufficient material.</li><li>The game ends by checkmate, resignation, or running out of time when a clock is used.</li></ul><h3>Dice mode 🎲</h3><ul><li>At the start of your turn, click the die beside the board. A random number from 1 to 6 appears, and you play that many legal moves in a row before the turn passes.</li><li>Piece movement rules are unchanged, and you may never leave your king in check after any move.</li><li>If you give <b>check</b> mid-sequence, your turn ends immediately and remaining moves are forfeited so your opponent can respond. Checkmate ends the game at once.</li><li>En passant is available only as the first move of the turn after a double pawn push.</li><li>The roll is generated randomly by the server, seen by both players, and cannot be re-rolled or changed by refreshing.</li></ul><h3>Luck Cards 🃏</h3><ul><li>At the start of your turn, click the deck beside the board to draw one random card seen by both players, resolve it, then move. No move before drawing and no re-draws.</li><li><b>Extra Move:</b> play two moves; check with the first ends the turn at once and checkmate ends the game.</li><li><b>Shield:</b> choose one of your pieces except the king; it cannot be captured on your opponent’s next turn, including en passant. The shield follows it if it moves and expires after that turn.</li><li><b>Freeze:</b> choose an opponent piece except the king; it cannot move on their next turn. If they then have no allowed moves in check it is checkmate; if not in check, the turn passes.</li><li><b>Swap:</b> swap two of your pieces except the king, provided neither king ends in check; castling rights update if a rook is involved.</li><li><b>Revive Pawn:</b> if one of your pawns was captured, place a pawn on an empty square of your pawn-start rank without checking the opponent king. If impossible, the card becomes Extra Move.</li><li>If you start your turn in check you still draw first, then your move must get out of check. In a friend room the draw is server-random and survives refreshing.</li></ul>'],
   },
   how: {
-    ar:['طريقة اللعب','<ul><li><b>اختيار الوضع:</b> داخل اللعب ضد الكمبيوتر وداخل اللعب مع صديق تختار قبل البدء: <b>كلاسيكي</b> أو <b>بالنرد</b>. في غرفة الصديق يحدد المنشئ الوضع قبل الإنشاء، ومن يدخل برابط الدعوة يدخل الغرفة بنفس وضعها مباشرة.</li><li><b>ضد الكمبيوتر:</b> اختر الوضع والمستوى واللون وابدأ. زر التحليل المفتوح يظهر أفضل حركة بشفافية.</li><li><b>مع صديق:</b> أنشئ غرفة وأرسل رابط الدعوة أو شارك كود الغرفة، فيدخل صديقك المباراة مباشرة.</li><li><b>النرد:</b> لما يجي دورك اكبس حجر النرد في المربع أعلى الرقعة، والعب عدد الحركات الذي ظهر لك. العدّاد يبين الحركات الباقية للطرفين.</li><li><b>الذكاء داخل المباراة:</b> فعّل الخيار قبل اللعب إن أردت، وداخل الرقعة زر «أنا ألعب / الذكاء الاصطناعي يلعب» يشغّله ويطفئه متى أردت، وخصمك يرى دائماً من يلعب من كل جهة. في وضع النرد يرمي الذكاء النرد ويلعب حركاته بنفسه.</li><li>حرّك بالكبس على القطعة ثم المربع الهدف، أو بالسحب؛ واللمس يعمل على الهاتف.</li><li>إذا انقطع الاتصال أو حدّثت الصفحة تعود تلقائياً لمكانك والوضعية الدقيقة، بما فيها رمية النرد والحركات الباقية.</li></ul>'],
-    en:['How to play','<ul><li><b>Choosing the mode:</b> inside both Play vs Computer and Play with a Friend, choose before starting: <b>Classic</b> or <b>Dice</b>. In a friend room the creator picks the mode before creating it, and anyone joining by invite link enters that room directly in its mode.</li><li><b>Vs the computer:</b> pick the mode, level and colour and start. The open-analysis button shows the best move transparently.</li><li><b>With a friend:</b> create a room and send the invite link or share the room code; your friend joins the game directly.</li><li><b>Dice:</b> on your turn, click the die in the square at the top corner of the board and play the number of moves shown. The counter shows remaining moves to both players.</li><li><b>AI in the game:</b> enable the option before playing if you like; inside the board, the “I play / AI plays” switch turns it on and off whenever you want, and your opponent always sees who is playing each side. In Dice mode the AI rolls and plays its moves itself.</li><li>Move by clicking a piece then its destination, or by dragging; touch works on phones.</li><li>If the connection drops or you refresh, you return automatically to your seat and the exact position, including the dice roll and remaining moves.</li></ul>'],
+    ar:['طريقة اللعب','<ul><li><b>اختيار الوضع:</b> داخل اللعب ضد الكمبيوتر وداخل اللعب مع صديق تختار قبل البدء: <b>كلاسيكي</b> أو <b>بالنرد</b> أو <b>ببطاقات الحظ</b>. في غرفة الصديق يحدد المنشئ الوضع قبل الإنشاء، ومن يدخل برابط الدعوة يدخل الغرفة بنفس وضعها مباشرة.</li><li><b>ضد الكمبيوتر:</b> اختر الوضع والمستوى واللون وابدأ. زر التحليل المفتوح يظهر أفضل حركة بشفافية.</li><li><b>مع صديق:</b> أنشئ غرفة وأرسل رابط الدعوة أو شارك كود الغرفة، فيدخل صديقك المباراة مباشرة.</li><li><b>النرد:</b> لما يجي دورك اكبس حجر النرد في المربع أعلى الرقعة، والعب عدد الحركات الذي ظهر لك. العدّاد يبين الحركات الباقية للطرفين.</li><li><b>بطاقات الحظ:</b> اكبس رزمة البطاقات أعلى الرقعة في بداية دورك، واختر الهدف إذا طلبت البطاقة ذلك؛ الأهداف الصالحة مضيئة، والدرع والتجميد ظاهران بشارة للطرفين.</li><li><b>تثبيت التطبيق:</b> اكبس «ثبّت التطبيق» عندما يظهر الزر. على آيفون وآيباد: زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية». التطبيق يحتاج إنترنت للعب مع صديق.</li><li><b>الذكاء داخل المباراة:</b> فعّل الخيار قبل اللعب إن أردت، وداخل الرقعة زر «أنا ألعب / الذكاء الاصطناعي يلعب» يشغّله ويطفئه متى أردت، وخصمك يرى دائماً من يلعب من كل جهة. في وضع النرد يرمي الذكاء النرد ويلعب حركاته بنفسه، وفي بطاقات الحظ يسحب البطاقة وينفذها ويلعب بنفسه.</li><li>حرّك بالكبس على القطعة ثم المربع الهدف، أو بالسحب؛ واللمس يعمل على الهاتف.</li><li>إذا انقطع الاتصال أو حدّثت الصفحة تعود تلقائياً لمكانك والوضعية الدقيقة، بما فيها رمية النرد والحركات الباقية.</li></ul>'],
+    en:['How to play','<ul><li><b>Choosing the mode:</b> inside both Play vs Computer and Play with a Friend, choose before starting: <b>Classic</b>, <b>Dice</b> or <b>Luck Cards</b>. In a friend room the creator picks the mode before creating it, and anyone joining by invite link enters that room directly in its mode.</li><li><b>Vs the computer:</b> pick the mode, level and colour and start. The open-analysis button shows the best move transparently.</li><li><b>With a friend:</b> create a room and send the invite link or share the room code; your friend joins the game directly.</li><li><b>Dice:</b> on your turn, click the die in the square at the top corner of the board and play the number of moves shown. The counter shows remaining moves to both players.</li><li><b>Luck Cards:</b> click the deck at the top corner of the board at the start of your turn and choose a target if the card asks; valid targets are highlighted, and shield/freeze badges are visible to both players.</li><li><b>Install the app:</b> tap “Install app” when the button appears. On iPhone/iPad: Share in Safari, then “Add to Home Screen”. The app needs internet for friend games.</li><li><b>AI in the game:</b> enable the option before playing if you like; inside the board, the “I play / AI plays” switch turns it on and off whenever you want, and your opponent always sees who is playing each side. In Dice mode the AI rolls and plays its moves itself; in Luck Cards it draws, resolves the card and moves itself.</li><li>Move by clicking a piece then its destination, or by dragging; touch works on phones.</li><li>If the connection drops or you refresh, you return automatically to your seat and the exact position, including the dice roll and remaining moves.</li></ul>'],
   },
   support: {
-    ar:['الدعم','<ul><li><b>صديقي لا يستطيع الدخول:</b> تأكد أن رابط الدعوة نُسخ كاملاً وأن الغرفة ليس فيها لاعبان أصلاً.</li><li><b>انقطع الاتصال:</b> أبقِ التبويب مفتوحاً؛ تعيد اللعبة الاتصال وتستعيد مباراتك. تحديث الصفحة آمن أيضاً.</li><li><b>رُفض الكود:</b> الأكواد 8 رموز دون مسافات.</li><li><b>لا أستطيع التحرك في وضع النرد:</b> اكبس حجر النرد أولاً في بداية دورك، ثم العب عدد الحركات الظاهر.</li><li><b>الذكاء يلعب مكاني وأريد العودة:</b> أطفئ زر «أنا ألعب / الذكاء الاصطناعي يلعب» في اللوحة الجانبية، فيعود التحكم إليك فوراً ولو في نص حركات النرد.</li><li><b>المحرك بطيء:</b> مستوى الخبير يفكر أكثر عمداً؛ جرّب مستوى أخف على الأجهزة الضعيفة.</li></ul>'],
-    en:['Support','<ul><li><b>My friend cannot join:</b> check the invite link was copied in full and the room does not already have two players.</li><li><b>Connection dropped:</b> keep the tab open; the game reconnects and restores your match. Refreshing is safe too.</li><li><b>Code rejected:</b> codes are 8 characters with no spaces.</li><li><b>I cannot move in Dice mode:</b> click the die first at the start of your turn, then play the number of moves shown.</li><li><b>The AI is playing for me and I want back:</b> turn off the “I play / AI plays” switch in the side panel; control returns instantly, even mid-dice-sequence.</li><li><b>Engine feels slow:</b> the Expert level thinks longer on purpose; try a lighter level on weak devices.</li></ul>'],
+    ar:['الدعم','<ul><li><b>صديقي لا يستطيع الدخول:</b> تأكد أن رابط الدعوة نُسخ كاملاً وأن الغرفة ليس فيها لاعبان أصلاً.</li><li><b>انقطع الاتصال:</b> أبقِ التبويب مفتوحاً؛ تعيد اللعبة الاتصال وتستعيد مباراتك. تحديث الصفحة آمن أيضاً.</li><li><b>رُفض الكود:</b> الأكواد 8 رموز دون مسافات.</li><li><b>لا أستطيع التحرك في وضع النرد:</b> اكبس حجر النرد أولاً في بداية دورك، ثم العب عدد الحركات الظاهر.</li><li><b>الذكاء يلعب مكاني وأريد العودة:</b> أطفئ زر «أنا ألعب / الذكاء الاصطناعي يلعب» في اللوحة الجانبية، فيعود التحكم إليك فوراً ولو في نص حركات النرد.</li><li><b>لا أستطيع التحرك في بطاقات الحظ:</b> اسحب بطاقة أولاً، وإذا طلبت هدفاً اختر مربعاً مضيئاً. القطعة المحمية بالدرع لا يمكن أخذها، والمجمدة لا يمكن تحريكها في ذلك الدور.</li><li><b>زر التثبيت لا يظهر:</b> قد يكون التطبيق مثبتاً أصلاً، أو المتصفح لا يدعم التثبيت؛ على آيفون استخدم المشاركة ثم «إضافة إلى الشاشة الرئيسية».</li><li><b>المحرك بطيء:</b> مستوى الخبير يفكر أكثر عمداً؛ جرّب مستوى أخف على الأجهزة الضعيفة.</li></ul>'],
+    en:['Support','<ul><li><b>My friend cannot join:</b> check the invite link was copied in full and the room does not already have two players.</li><li><b>Connection dropped:</b> keep the tab open; the game reconnects and restores your match. Refreshing is safe too.</li><li><b>Code rejected:</b> codes are 8 characters with no spaces.</li><li><b>I cannot move in Dice mode:</b> click the die first at the start of your turn, then play the number of moves shown.</li><li><b>The AI is playing for me and I want back:</b> turn off the “I play / AI plays” switch in the side panel; control returns instantly, even mid-dice-sequence.</li><li><b>I cannot move in Luck Cards:</b> draw first, and if the card asks for a target choose a highlighted square. A shielded piece cannot be captured and a frozen piece cannot move that turn.</li><li><b>No install button:</b> the app may already be installed or the browser may not support installing; on iPhone use Share, then “Add to Home Screen”.</li><li><b>Engine feels slow:</b> the Expert level thinks longer on purpose; try a lighter level on weak devices.</li></ul>'],
   },
 };
 
@@ -190,10 +239,15 @@ let friend = null;             // {code, token, state, receivedAt}
 let overlayDismissedFor = null;
 let aiComputingFor = null;   // fen+version the friend-mode AI is computing for
 let aiGeneration = 0;        // bumped to discard in-flight AI results
-let currentGameMode = 'classic'; // 'classic' | 'dice' for the active game
+let currentGameMode = 'classic'; // 'classic' | 'dice' | 'cards' for the active game
 let chosenComputerMode = 'classic';
 let chosenFriendMode = 'classic';
 let diceState = null;        // {phase, turnColor, value, remaining, rollId}
+let cardsState = null;       // Luck Cards state (local or mirrored)
+let capturedLocal = { w:{p:0,n:0,b:0,r:0,q:0}, b:{p:0,n:0,b:0,r:0,q:0} };
+let cardAnimating = false;
+let lastAnimatedDrawId = 0;
+let selectedCardTargets = [];
 let diceFaceValue = null;    // face currently shown (animation)
 let diceAnimating = false;
 let lastAnimatedRollId = 0;
@@ -297,7 +351,7 @@ const BOOK = [
   'e2e4 d7d6 d2d4 g8f6 b1c3 g7g6',                     // Pirc
 ].map((s) => s.split(' '));
 function bookMove(){
-  if (currentGameMode === 'dice') return null; // opening book assumes alternating turns
+  if (currentGameMode !== 'classic') return null; // opening book assumes alternating turns
   const played = localMoves.map((m) => m.from + m.to + (m.promotion || ''));
   if (played.length >= 8) return null;
   const candidates = [];
@@ -309,6 +363,53 @@ function bookMove(){
   return uniq[Math.floor(Math.random() * uniq.length)];
 }
 
+/** Engine move filtered by Luck Cards shield/freeze constraints. If
+ *  Stockfish's best move is illegal under the constraints, fall back to
+ *  the best-looking legal alternative (captures/checks first). */
+async function chooseEngineMove(fen, cfg, effects = []){
+  const probe = new Chess(fen);
+  const legal = constrainedMoves(probe, effects);
+  if (!legal.length) return null;
+  const legalUci = new Set(legal.map((m) => m.from + m.to + (m.promotion || '')));
+  let uci = bookMove();
+  if (!uci || !legalUci.has(uci)) {
+    const res = await engine.bestMove(fen, cfg);
+    uci = res.best;
+  }
+  if (uci && legalUci.has(uci)) return uci;
+  const values = { p:1, n:3, b:3, r:5, q:9, k:0 };
+  const scored = legal.map((m) => {
+    const trial = new Chess(fen);
+    let score = Math.random() * 0.01;
+    try {
+      const played = trial.move({ from:m.from, to:m.to, promotion:m.promotion || undefined });
+      if (played.captured) score += values[played.captured] * 10;
+      if (trial.inCheck()) score += 5;
+      if (played.promotion) score += values[played.promotion];
+    } catch {}
+    return { m, score };
+  }).sort((a, b) => b.score - a.score);
+  const m = scored[0].m;
+  return m.from + m.to + (m.promotion || '');
+}
+function chooseCardTargetForAi(cards, fen){
+  const validTargets = cards.validTargets || [];
+  const validPairs = cards.validPairs || [];
+  if (cards.card === 'swap') {
+    if (!validPairs.length) return null;
+    return validPairs[Math.floor(Math.random() * validPairs.length)];
+  }
+  if (!validTargets.length) return null;
+  if (cards.card === 'shield' || cards.card === 'freeze') {
+    const map = boardMapOf(fen);
+    const values = { p:1, n:3, b:3, r:5, q:9, k:0 };
+    const sorted = [...validTargets].sort((a, b) =>
+      (values[map[b]?.type] || 0) - (values[map[a]?.type] || 0));
+    // Mostly protect/freeze the most valuable piece, with some variety.
+    return [sorted[Math.random() < 0.75 ? 0 : Math.floor(Math.random() * sorted.length)]];
+  }
+  return [validTargets[Math.floor(Math.random() * validTargets.length)]];
+}
 /* ============ views ============ */
 function show(view){
   for (const v of ['home','computer','friend','game']) $('#view-' + v).classList.toggle('hidden', v !== view);
@@ -324,6 +425,7 @@ function applyLanguage(){
   $('#langBtn').textContent = settings.lang === 'ar' ? 'English' : 'العربية';
   document.body.dataset.theme = settings.theme;
   document.body.classList.toggle('no-anim', !settings.animations);
+  refreshInstallButton();
   if (mode) renderGame();
 }
 
@@ -334,6 +436,10 @@ function renderBoard(){
   const board = $('#board'); board.innerHTML = '';
   const pos = chess.board(); // [rank8..rank1][file a..h]
   const checkSq = chess.inCheck() ? findKing(chess.turn()) : null;
+  const cards = currentGameMode === 'cards' ? currentCards() : null;
+  const effectsBySquare = {};
+  if (cards) for (const e of cards.effects || []) effectsBySquare[e.square] = e;
+  const cardTargets = cards && cards.phase === 'resolving' ? (cards.validTargets || []) : [];
   for (let r = 0; r < 8; r++) {
     for (let f = 0; f < 8; f++) {
       const rank = orientation === 'w' ? 7 - r : r;
@@ -348,6 +454,9 @@ function renderBoard(){
       if (checkSq === name) sq.classList.add('check');
       if (hintSquares && hintSquares.from === name) sq.classList.add('hint-from');
       if (hintSquares && hintSquares.to === name) sq.classList.add('hint-to');
+      if (cardTargets.includes(name)) sq.classList.add('card-target');
+      if (selectedCardTargets.includes(name)) sq.classList.add('card-selected');
+      if (effectsBySquare[name]) sq.classList.add(effectsBySquare[name].kind === 'shield' ? 'shielded' : 'frozen');
       if (settings.highlights) {
         const target = legalTargets.find((m) => m.to === name);
         if (target) {
@@ -364,6 +473,15 @@ function renderBoard(){
         p.textContent = GLYPH[piece.type];
         p.dataset.square = name;
         sq.appendChild(p);
+        const effect = effectsBySquare[name];
+        if (effect) {
+          const badge = document.createElement('span');
+          badge.className = 'effect-badge ' + effect.kind;
+          badge.textContent = effect.kind === 'shield' ? '🛡️' : '❄️';
+          badge.title = t(effect.kind === 'shield' ? 'shieldBadge' : 'freezeBadge');
+          badge.setAttribute('aria-label', badge.title);
+          sq.appendChild(badge);
+        }
       }
       board.appendChild(sq);
     }
@@ -414,11 +532,23 @@ function clockRemaining(){
   return { w: Math.max(0, whiteMs), b: Math.max(0, blackMs), running: c.running };
 }
 
-/* ============ dice mode (local mirror of the server rules) ============ */
+/* ============ dice + luck cards (local mirror of the server rules) ============ */
 const START_FEN = new Chess().fen();
 const otherColor = (c) => (c === 'w' ? 'b' : 'w');
+const CARD_TYPES = ['extra', 'shield', 'freeze', 'swap', 'revive'];
+const CARD_ICONS = { extra:'➕', shield:'🛡️', freeze:'❄️', swap:'🔀', revive:'♟️' };
 function freshDiceState(){ return { phase:'awaiting_roll', turnColor:'w', value:null, remaining:0, rollId:0 }; }
-function positionKeyOf(fen){ return fen.split(' ').slice(0, 4).join(' '); }
+function freshCardsState(){
+  return { phase:'awaiting_draw', turnColor:'w', card:null, originalCard:null, converted:false,
+    remaining:0, drawId:0, target:null, targets:null, effects:[], lastEvent:null,
+    validTargets:[], validPairs:[] };
+}
+function freshCaptured(){ return { w:{p:0,n:0,b:0,r:0,q:0}, b:{p:0,n:0,b:0,r:0,q:0} }; }
+function positionKeyOf(fen, effects){
+  const base = fen.split(' ').slice(0, 4).join(' ');
+  if (!effects || !effects.length) return base;
+  return base + '|' + effects.map((e) => `${e.kind}:${e.color}:${e.square}`).sort().join(',');
+}
 function flipFenTurn(fen, clearEnPassant, fullmoveDelta){
   const parts = fen.split(' ');
   parts[1] = parts[1] === 'w' ? 'b' : 'w';
@@ -426,72 +556,303 @@ function flipFenTurn(fen, clearEnPassant, fullmoveDelta){
   if (fullmoveDelta) parts[5] = String(Math.max(1, Number(parts[5] || 1) + fullmoveDelta));
   return parts.join(' ');
 }
+function currentCards(){
+  return mode === 'friend' ? friend?.state?.cards : cardsState;
+}
+function boardMapOf(fen){
+  const map = {};
+  fen.split(' ')[0].split('/').forEach((row, ri) => {
+    let file = 0;
+    for (const ch of row) {
+      if (/\d/.test(ch)) file += Number(ch);
+      else { map[FILES[file] + (8 - ri)] = { type:ch.toLowerCase(), color:ch === ch.toUpperCase() ? 'w' : 'b' }; file++; }
+    }
+  });
+  return map;
+}
+function fenFromBoardMap(map, templateFen, changes = {}){
+  const parts = templateFen.split(' ');
+  const rows = [];
+  for (let rank = 8; rank >= 1; rank--) {
+    let row = '', empty = 0;
+    for (const file of FILES) {
+      const piece = map[file + rank];
+      if (!piece) { empty++; continue; }
+      if (empty) { row += empty; empty = 0; }
+      row += piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
+    }
+    if (empty) row += empty;
+    rows.push(row);
+  }
+  parts[0] = rows.join('/');
+  if (changes.turn) parts[1] = changes.turn;
+  if (changes.castling !== undefined) parts[2] = changes.castling || '-';
+  if (changes.enPassant !== undefined) parts[3] = changes.enPassant;
+  if (changes.halfmove !== undefined) parts[4] = String(changes.halfmove);
+  if (changes.fullmove !== undefined) parts[5] = String(changes.fullmove);
+  return parts.join(' ');
+}
+function capturedSquareOf(move){
+  return move.flags && move.flags.includes('e') ? move.to[0] + move.from[1] : move.to;
+}
+function constrainedMoves(chessObj, effects = []){
+  return chessObj.moves({ verbose:true }).filter((m) => {
+    if (effects.some((e) => e.kind === 'freeze' && e.color === m.color && e.square === m.from)) return false;
+    if (m.captured) {
+      const capSq = capturedSquareOf(m);
+      if (effects.some((e) => e.kind === 'shield' && e.color !== m.color && e.square === capSq)) return false;
+    }
+    return true;
+  });
+}
+function isCheckForFen(fen, color){
+  const parts = fen.split(' '); parts[1] = color; parts[3] = '-';
+  try { return new Chess(parts.join(' ')).inCheck(); } catch { return false; }
+}
+function localCardValidTargets(){
+  if (!cardsState || !cardsState.card) return { targets:[], pairs:[] };
+  const color = cardsState.turnColor, opp = otherColor(color);
+  const map = boardMapOf(chess.fen());
+  const frozenSq = new Set(cardsState.effects.filter((e) => e.kind === 'freeze').map((e) => e.square));
+  const shieldSq = new Set(cardsState.effects.filter((e) => e.kind === 'shield').map((e) => e.square));
+  const card = cardsState.card;
+  if (card === 'shield') return { targets:Object.keys(map).filter((sq) => map[sq].color === color && map[sq].type !== 'k' && !shieldSq.has(sq)).sort(), pairs:[] };
+  if (card === 'freeze') return { targets:Object.keys(map).filter((sq) => map[sq].color === opp && map[sq].type !== 'k' && !frozenSq.has(sq)).sort(), pairs:[] };
+  if (card === 'revive') {
+    if (!capturedLocal[opp].p) return { targets:[], pairs:[] };
+    const rank = color === 'w' ? '2' : '7', targets = [];
+    for (const file of FILES) {
+      const sq = file + rank;
+      if (map[sq]) continue;
+      const fen = fenFromBoardMap({ ...map, [sq]:{ type:'p', color } }, chess.fen(), { enPassant:'-' });
+      if (!isCheckForFen(fen, opp)) targets.push(sq);
+    }
+    return { targets, pairs:[] };
+  }
+  if (card === 'swap') {
+    const own = Object.keys(map).filter((sq) => map[sq].color === color && map[sq].type !== 'k' && !frozenSq.has(sq)).sort();
+    const pairs = [];
+    for (let i = 0; i < own.length; i++) for (let j = i + 1; j < own.length; j++) {
+      const a = own[i], b = own[j];
+      if ((map[a].type === 'p' && (b[1] === '1' || b[1] === '8')) ||
+          (map[b].type === 'p' && (a[1] === '1' || a[1] === '8'))) continue;
+      const fen = fenFromBoardMap({ ...map, [a]:map[b], [b]:map[a] }, chess.fen(), { enPassant:'-' });
+      if (!isCheckForFen(fen, color) && !isCheckForFen(fen, opp)) pairs.push([a, b]);
+    }
+    return { targets:[...new Set(pairs.flat())].sort(), pairs };
+  }
+  return { targets:[], pairs:[] };
+}
+function refreshLocalCardTargets(){
+  if (!cardsState) return;
+  const valid = cardsState.phase === 'resolving' ? localCardValidTargets() : { targets:[], pairs:[] };
+  cardsState.validTargets = valid.targets;
+  cardsState.validPairs = valid.pairs;
+}
+function expireLocalCardEffects(endingTurnSeq){
+  if (cardsState) cardsState.effects = cardsState.effects.filter((e) => e.expiresAfterTurnSeq > endingTurnSeq);
+}
+function finishLocalCardsPass(color){
+  expireLocalCardEffects(localTurnSeq);
+  localTurnSeq++;
+  cardsState.phase = 'awaiting_draw'; cardsState.card = null; cardsState.originalCard = null;
+  cardsState.converted = false; cardsState.remaining = 0; cardsState.target = null; cardsState.targets = null;
+  cardsState.turnColor = otherColor(color);
+  cardsState.lastEvent = { type:'frozenPass', color };
+  const parts = chess.fen().split(' ');
+  parts[1] = otherColor(color); parts[3] = '-';
+  if (color === 'b') parts[5] = String(Number(parts[5] || 1) + 1);
+  chess = new Chess(parts.join(' '));
+  refreshLocalCardTargets();
+}
+function evaluateLocalCards(){
+  if (currentGameMode !== 'cards' || !cardsState || cardsState.phase !== 'moving' || computerOver) return false;
+  const color = cardsState.turnColor;
+  if (chess.turn() !== color) return false;
+  if (constrainedMoves(chess, cardsState.effects).length > 0) return false;
+  if (chess.inCheck()) {
+    computerOver = { winner:otherColor(color), reason:'checkmate' };
+    cardsState.remaining = 0;
+    return true;
+  }
+  if (chess.moves().length === 0) {
+    computerOver = { winner:null, reason:'stalemate' };
+    cardsState.remaining = 0;
+    return true;
+  }
+  finishLocalCardsPass(color);
+  return true;
+}
+function drawLocalCard(){
+  const originalCard = CARD_TYPES[crypto.getRandomValues(new Uint8Array(1))[0] % CARD_TYPES.length];
+  let card = originalCard, converted = false;
+  cardsState.card = card; cardsState.originalCard = originalCard;
+  cardsState.target = null; cardsState.targets = null;
+  if (card !== 'extra' && !localCardValidTargets().targets.length) {
+    card = 'extra'; converted = true; cardsState.card = card;
+  }
+  cardsState.converted = converted;
+  cardsState.remaining = card === 'extra' ? 2 : 1;
+  cardsState.phase = card === 'extra' ? 'moving' : 'resolving';
+  cardsState.drawId++;
+  cardsState.lastEvent = { type:'draw', color:cardsState.turnColor, card, originalCard, converted };
+  localMoves.push({ kind:'card', color:cardsState.turnColor, from:null, to:null,
+    san:`{card ${card}${converted ? ' (converted from ' + originalCard + ')' : ''}}`,
+    card, originalCard, converted, targets:null, turnSeq:localTurnSeq, turnEnded:false });
+  refreshLocalCardTargets();
+  evaluateLocalCards();
+  return cardsState;
+}
+function resolveLocalCard(targets){
+  const color = cardsState.turnColor, card = cardsState.card;
+  const valid = localCardValidTargets();
+  const map = boardMapOf(chess.fen());
+  if (card === 'swap') {
+    if (!valid.pairs.some(([x, y]) => (x === targets[0] && y === targets[1]) || (x === targets[1] && y === targets[0]))) return null;
+    const [a, b] = targets;
+    let castling = chess.fen().split(' ')[2];
+    const rookRights = { a1:'Q', h1:'K', a8:'q', h8:'k' };
+    for (const sq of targets) if (rookRights[sq]) castling = (castling === '-' ? '' : castling).split(rookRights[sq]).join('') || '-';
+    chess = new Chess(fenFromBoardMap({ ...map, [a]:map[b], [b]:map[a] }, chess.fen(), {
+      castling, enPassant:'-', halfmove:Number(chess.fen().split(' ')[4] || 0) + 1,
+    }));
+    for (const e of cardsState.effects) {
+      if (e.square === a) e.square = b;
+      else if (e.square === b) e.square = a;
+    }
+  } else if (['shield', 'freeze', 'revive'].includes(card)) {
+    const target = targets[0];
+    if (!valid.targets.includes(target)) return null;
+    if (card === 'revive') {
+      chess = new Chess(fenFromBoardMap({ ...map, [target]:{ type:'p', color } }, chess.fen(), { enPassant:'-', halfmove:0 }));
+      capturedLocal[otherColor(color)].p = Math.max(0, capturedLocal[otherColor(color)].p - 1);
+    } else {
+      const piece = map[target];
+      cardsState.effects.push({ kind:card, color:piece.color, square:target, pieceType:piece.type,
+        createdTurnSeq:localTurnSeq, expiresAfterTurnSeq:localTurnSeq + 1 });
+      const parts = chess.fen().split(' '); parts[3] = '-';
+      parts[4] = String(Number(parts[4] || 0) + 1);
+      chess = new Chess(parts.join(' '));
+    }
+  } else return null;
+  cardsState.target = targets[0]; cardsState.targets = targets;
+  cardsState.phase = 'moving'; cardsState.remaining = 1;
+  cardsState.lastEvent = { type:'resolved', color, card, targets };
+  const entry = [...localMoves].reverse().find((m) => m.kind === 'card' && m.turnSeq === localTurnSeq && !m.targets);
+  if (entry) { entry.targets = targets; entry.from = targets[0]; entry.to = targets[1] || targets[0]; entry.san = `{card ${card} ${targets.join('-')}}`; }
+  const key = positionKeyOf(chess.fen(), cardsState.effects);
+  localPositionCounts[key] = (localPositionCounts[key] || 0) + 1;
+  if (localPositionCounts[key] >= 3) {
+    computerOver = { winner:null, reason:'threefold' };
+    cardsState.remaining = 0;
+  } else evaluateLocalCards();
+  refreshLocalCardTargets();
+  return targets;
+}
 function resetLocalGame(gameMode){
-  currentGameMode = gameMode === 'dice' ? 'dice' : 'classic';
+  currentGameMode = ['dice', 'cards'].includes(gameMode) ? gameMode : 'classic';
   chess = new Chess();
   localMoves = []; localTurnSeq = 0;
   localPositionCounts = { [positionKeyOf(START_FEN)]: 1 };
   diceState = currentGameMode === 'dice' ? freshDiceState() : null;
+  cardsState = currentGameMode === 'cards' ? freshCardsState() : null;
+  capturedLocal = freshCaptured();
   diceFaceValue = null; diceAnimating = false; lastAnimatedRollId = 0;
+  cardAnimating = false; lastAnimatedDrawId = 0; selectedCardTargets = [];
   undoSnapshots = [];
 }
-/** Apply one legal sub-move locally (computer mode). Mirrors server rules:
- *  check ends the turn at once, checkmate/draw ends the game, en passant
- *  only as the first sub-move, no-legal-sub-move forfeits the rest. */
+/** Apply one legal sub-move locally (computer mode). Mirrors server rules
+ *  for Classic, Dice and Luck Cards (shield/freeze constraints included). */
 function applyLocalSubmove(from, to, promotion){
   const color = chess.turn();
+  const effects = currentGameMode === 'cards' && cardsState ? cardsState.effects : [];
+  const wanted = constrainedMoves(chess, effects).find((m) => m.from === from && m.to === to &&
+    (m.promotion || undefined) === (promotion || undefined));
+  if (!wanted) return null;
   let move;
   try { move = chess.move({ from, to, promotion }); } catch { return null; }
   if (!move) return null;
   const isDice = currentGameMode === 'dice';
+  const isCards = currentGameMode === 'cards';
+  const isSequence = isDice || isCards;
   const diceValue = isDice && diceState ? diceState.value : null;
-  let remainingAfter = isDice && diceState ? Math.max(0, diceState.remaining - 1) : 0;
+  let remainingAfter = isDice && diceState ? Math.max(0, diceState.remaining - 1)
+    : isCards && cardsState ? Math.max(0, cardsState.remaining - 1) : 0;
   let turnEnded = true;
   let result = null;
   const opp = otherColor(color);
   const oppInCheck = chess.inCheck();
-  const oppLegal = chess.moves().length;
-  if (oppInCheck && oppLegal === 0) result = { winner: color, reason:'checkmate' };
+  const oppLegal = constrainedMoves(chess, effects).length;
+  if (move.captured) capturedLocal[color][move.captured] = (capturedLocal[color][move.captured] || 0) + 1;
+  if (isCards) {
+    const capSq = capturedSquareOf(move);
+    if (move.captured) cardsState.effects = cardsState.effects.filter((e) => e.square !== capSq);
+    const rookMoves = { g1:['h1','f1'], c1:['a1','d1'], g8:['h8','f8'], c8:['a8','d8'] };
+    for (const e of cardsState.effects) {
+      if (e.square === move.from) { e.square = move.to; e.pieceType = move.promotion || move.piece; }
+      else if (move.flags.includes('k') || move.flags.includes('q')) {
+        const rm = rookMoves[move.to];
+        if (rm && e.square === rm[0]) e.square = rm[1];
+      }
+    }
+  }
+  if (!isCards && oppInCheck && oppLegal === 0) result = { winner:color, reason:'checkmate' };
   else if (chess.isInsufficientMaterial()) result = { winner:null, reason:'insufficient' };
   else if (Number(chess.fen().split(' ')[4] || 0) >= 100) result = { winner:null, reason:'fifty' };
 
-  if (!result && isDice && !oppInCheck && remainingAfter > 0) {
+  if (!result && isSequence && !oppInCheck && remainingAfter > 0) {
     const continuedFen = flipFenTurn(chess.fen(), true, color === 'b' ? -1 : 0);
     const continued = new Chess(continuedFen);
-    if (continued.moves().length > 0) {
+    if (constrainedMoves(continued, isCards ? cardsState.effects : []).length > 0) {
       turnEnded = false;
       chess = continued;
-      diceState.phase = 'moving'; diceState.remaining = remainingAfter; diceState.turnColor = color;
-    } else {
-      remainingAfter = 0;
-    }
-  } else {
-    remainingAfter = 0;
-  }
-  const key = positionKeyOf(chess.fen());
+      if (isDice) { diceState.phase = 'moving'; diceState.remaining = remainingAfter; diceState.turnColor = color; }
+      else { cardsState.phase = 'moving'; cardsState.remaining = remainingAfter; cardsState.turnColor = color; }
+    } else remainingAfter = 0;
+  } else remainingAfter = 0;
+
+  const key = positionKeyOf(chess.fen(), isCards ? cardsState.effects : null);
   localPositionCounts[key] = (localPositionCounts[key] || 0) + 1;
   if (!result && localPositionCounts[key] >= 3) result = { winner:null, reason:'threefold' };
-  if (!result && turnEnded && !oppInCheck && oppLegal === 0) result = { winner:null, reason:'stalemate' };
+  if (!result && !isCards && turnEnded && !oppInCheck && oppLegal === 0) result = { winner:null, reason:'stalemate' };
 
-  localMoves.push({ color, from:move.from, to:move.to, san:move.san, promotion:move.promotion || null,
-    diceValue, turnSeq: localTurnSeq, turnEnded });
+  localMoves.push({ kind:'move', color, from:move.from, to:move.to, san:move.san,
+    promotion:move.promotion || null, captured:move.captured || null,
+    diceValue, card:isCards ? cardsState.card : null, turnSeq:localTurnSeq, turnEnded });
   if (result) {
     computerOver = result;
     if (isDice && diceState) { diceState.remaining = 0; diceState.phase = 'awaiting_roll'; diceState.turnColor = opp; }
+    if (isCards && cardsState) { cardsState.remaining = 0; cardsState.turnColor = opp; }
   } else if (turnEnded) {
+    const endingTurnSeq = localTurnSeq;
     localTurnSeq++;
     if (isDice && diceState) {
       diceState.phase = 'awaiting_roll'; diceState.value = null; diceState.remaining = 0; diceState.turnColor = opp;
       diceFaceValue = null;
+    }
+    if (isCards && cardsState) {
+      expireLocalCardEffects(endingTurnSeq);
+      cardsState.phase = 'awaiting_draw'; cardsState.card = null; cardsState.originalCard = null;
+      cardsState.converted = false; cardsState.remaining = 0; cardsState.target = null; cardsState.targets = null;
+      cardsState.turnColor = opp;
+      refreshLocalCardTargets();
     }
   }
   return move;
 }
 function localPgn(){
   const out = []; let moveNo = 1; let lastTurnSeq = -1;
-  for (const m of localMoves) {
-    if (m.color === 'w') out.push(moveNo + '.');
-    else if (!out.length || /\.$/.test(out[out.length - 1])) out.push(moveNo + '...');
+  for (let i = 0; i < localMoves.length; i++) {
+    const m = localMoves[i];
+    if (m.kind === 'card') {
+      if (m.color === 'w') out.push(moveNo + '.');
+      else if (!out.length || /\.$/.test(out[out.length - 1])) out.push(moveNo + '...');
+      out.push(m.san);
+      continue;
+    }
+    const prev = localMoves[i - 1];
+    if (m.color === 'w' && !(prev && prev.kind === 'card' && prev.turnSeq === m.turnSeq)) out.push(moveNo + '.');
+    else if (m.color === 'b' && (!out.length || /\.$/.test(out[out.length - 1]))) out.push(moveNo + '...');
     if (currentGameMode === 'dice' && m.diceValue && m.turnSeq !== lastTurnSeq) {
       out.push('{dice ' + m.diceValue + '}'); lastTurnSeq = m.turnSeq;
     }
@@ -535,7 +896,7 @@ function renderDicePanel(){
   const badge = $('#modeBadge');
   const inGame = !!mode;
   badge.classList.toggle('hidden', !inGame);
-  if (inGame) badge.textContent = t(currentGameMode === 'dice' ? 'modeBadgeDice' : 'modeBadgeClassic');
+  if (inGame) badge.textContent = t(currentGameMode === 'dice' ? 'modeBadgeDice' : currentGameMode === 'cards' ? 'modeBadgeCards' : 'modeBadgeClassic');
   if (!inGame || currentGameMode !== 'dice') { panel.classList.add('hidden'); return; }
   panel.classList.remove('hidden');
   const d = mode === 'friend' ? friend?.state?.dice : diceState;
@@ -581,10 +942,139 @@ function onDiceClick(){
     });
   }
 }
+function cardName(card){ return card ? t('card_' + card) : ''; }
+function animateCard(done){
+  cardAnimating = true;
+  renderCardPanel();
+  const face = $('#cardFace');
+  if (face) {
+    face.classList.remove('flipping');
+    void face.offsetWidth;
+    face.classList.add('flipping');
+  }
+  setTimeout(() => {
+    cardAnimating = false;
+    beep(660, .08, 'triangle');
+    renderGame();
+    if (done) done();
+  }, settings.animations ? 850 : 60);
+}
+function renderCardPanel(){
+  const panel = $('#cardPanel');
+  if (!panel) return;
+  const inGame = !!mode;
+  if (!inGame || currentGameMode !== 'cards') { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+  const c = currentCards();
+  const active = mode === 'friend' ? friend?.state?.status === 'active' : !computerOver;
+  const waiting = mode === 'friend' && friend?.state?.status === 'waiting';
+  const turnColor = c ? c.turnColor : 'w';
+  const aiTurn = mode === 'friend' && friend?.state?.seats[turnColor]?.aiActive;
+  const myDrawTurn = active && c && c.phase === 'awaiting_draw' && turnColor === myColor &&
+    !(mode === 'computer' && engineThinking) && !aiTurn;
+  const btn = $('#cardBtn');
+  btn.disabled = !myDrawTurn || cardAnimating;
+  btn.classList.toggle('ready', !!myDrawTurn && !cardAnimating);
+  btn.classList.toggle('flipping-wrap', cardAnimating);
+  btn.setAttribute('aria-label', t('drawCard'));
+  const face = $('#cardFace');
+  if (cardAnimating || !c || !c.card) {
+    face.innerHTML = '<span class="card-back">♞</span>';
+    face.className = 'card-face back';
+  } else {
+    face.innerHTML = `<span class="card-icon">${CARD_ICONS[c.card] || '🃏'}</span><span class="card-name">${escapeHtml(cardName(c.card))}</span>`;
+    face.className = 'card-face revealed ' + c.card;
+  }
+  $('#cardTitle').textContent = '🃏 ' + t('cardsTitle');
+  let status;
+  if (waiting) status = t('cardsWaiting');
+  else if (cardAnimating) status = t('drawingCard');
+  else if (!active) status = c && c.card ? cardName(c.card) : '';
+  else if (c && c.phase === 'awaiting_draw') status = turnColor === myColor ? t('yourDraw') : t('oppDraw');
+  else if (c && c.phase === 'resolving') {
+    if (turnColor !== myColor || aiTurn) status = t('oppChoosingCard');
+    else if (c.card === 'shield') status = t('chooseShield');
+    else if (c.card === 'freeze') status = t('chooseFreeze');
+    else if (c.card === 'revive') status = t('chooseRevive');
+    else if (c.card === 'swap') status = selectedCardTargets.length ? t('chooseSwapSecond') : t('chooseSwapFirst');
+    else status = cardName(c.card);
+    if (c.converted) status = t('cardConverted').replace('{from}', cardName(c.originalCard));
+  } else if (c) {
+    status = (turnColor === myColor ? t('cardMovesLeftYou') : t('cardMovesLeftOpp')).replace('{n}', c.remaining);
+    if (c.converted) status += ' · ' + t('cardConverted').replace('{from}', cardName(c.originalCard));
+  } else status = '';
+  $('#cardStatus').textContent = status;
+  const cancel = $('#cardCancelBtn');
+  cancel.classList.toggle('hidden', !(selectedCardTargets.length && c && c.phase === 'resolving' && turnColor === myColor && !aiTurn));
+}
+function announceCard(c, color){
+  if (!c || !c.card) return;
+  let msg = (color === myColor ? t('cardDrawnYou') : t('cardDrawnOpp')).replace('{card}', cardName(c.card));
+  if (c.converted) msg += ' · ' + t('cardConverted').replace('{from}', cardName(c.originalCard));
+  toast(msg);
+}
+function onCardClick(){
+  if (cardAnimating || currentGameMode !== 'cards') return;
+  if (mode === 'friend') {
+    const s = friend?.state;
+    if (!s || s.status !== 'active' || !s.cards || s.cards.phase !== 'awaiting_draw' || s.cards.turnColor !== myColor) return;
+    if (s.seats[myColor]?.aiActive) return;
+    friendEmit('drawCard', {});
+  } else if (mode === 'computer') {
+    if (computerOver || engineThinking || !cardsState || cardsState.phase !== 'awaiting_draw' || cardsState.turnColor !== myColor) return;
+    pushUndoSnapshot();
+    drawLocalCard();
+    lastAnimatedDrawId = cardsState.drawId;
+    animateCard(() => announceCard(cardsState, myColor));
+    renderGame();
+    if (!computerOver && cardsState.turnColor !== myColor) setTimeout(engineMove, 350);
+  }
+}
+function handleCardTargetClick(name){
+  const c = currentCards();
+  if (currentGameMode !== 'cards' || !c || c.phase !== 'resolving' || c.turnColor !== myColor) return false;
+  if (mode === 'friend' && friend?.state?.seats[myColor]?.aiActive) return false;
+  if (mode === 'computer' && engineThinking) return false;
+  if (!(c.validTargets || []).includes(name)) return true; // swallow clicks while choosing
+  if (c.card === 'swap') {
+    if (selectedCardTargets.includes(name)) {
+      selectedCardTargets = [];
+      renderGame();
+      return true;
+    }
+    if (selectedCardTargets.length === 1) {
+      const pair = [selectedCardTargets[0], name];
+      const validPair = (c.validPairs || []).some(([x, y]) =>
+        (x === pair[0] && y === pair[1]) || (x === pair[1] && y === pair[0]));
+      if (!validPair) { toast(t('err_INVALID_CARD_TARGET')); return true; }
+      selectedCardTargets = [];
+      submitCardTargets(pair);
+      return true;
+    }
+    selectedCardTargets = [name];
+    renderGame();
+    return true;
+  }
+  submitCardTargets([name]);
+  return true;
+}
+function submitCardTargets(targets){
+  selectedCardTargets = [];
+  clearSelection();
+  if (mode === 'friend') {
+    friendEmit('applyCard', { targets, target:targets[0], target2:targets[1] });
+  } else if (mode === 'computer') {
+    const ok = resolveLocalCard(targets);
+    if (!ok) { toast(t('err_INVALID_CARD_TARGET')); renderGame(); return; }
+    sndMove();
+    renderGame();
+    if (!computerOver && cardsState.turnColor !== myColor) setTimeout(engineMove, 350);
+  }
+}
 function pushUndoSnapshot(){
   undoSnapshots.push(JSON.stringify({
     fen: chess.fen(), localMoves, localTurnSeq, localPositionCounts,
-    diceState, computerOver, lastMove,
+    diceState, cardsState, capturedLocal, computerOver, lastMove,
   }));
   if (undoSnapshots.length > 100) undoSnapshots.shift();
 }
@@ -635,6 +1125,14 @@ function resultText(){
 }
 function statusText(){
   const diceSuffix = () => {
+    if (currentGameMode === 'cards') {
+      const c = currentCards();
+      if (!c) return '';
+      if (c.phase === 'awaiting_draw') return ' · 🃏 ' + (c.turnColor === myColor ? t('yourDraw') : t('oppDraw'));
+      if (c.phase === 'resolving') return ' · 🃏 ' + cardName(c.card);
+      return ' · 🃏 ' + cardName(c.card) + ' — ' +
+        (c.turnColor === myColor ? t('cardMovesLeftYou') : t('cardMovesLeftOpp')).replace('{n}', c.remaining);
+    }
     if (currentGameMode !== 'dice') return '';
     const d = mode === 'friend' ? friend?.state?.dice : diceState;
     if (!d) return '';
@@ -646,7 +1144,7 @@ function statusText(){
     if (s.status === 'waiting') return [t('waitingFriend'), t('waitingSub')];
     if (s.status === 'finished') return [resultText(), ''];
     const opp = s.seats[myColor === 'w' ? 'b' : 'w'];
-    const turnColor = s.dice ? s.dice.turnColor : s.turn;
+    const turnColor = s.dice ? s.dice.turnColor : s.cards ? s.cards.turnColor : s.turn;
     const turnSeat = s.seats[turnColor];
     const main = (turnSeat && turnSeat.aiActive
       ? t('aiThinking')
@@ -654,7 +1152,7 @@ function statusText(){
     return [main, opp.connected ? t('oppConnected') : t('oppDisconnected')];
   }
   if (computerOver) return [resultText(), ''];
-  const turnColor = diceState ? diceState.turnColor : chess.turn();
+  const turnColor = diceState ? diceState.turnColor : cardsState ? cardsState.turnColor : chess.turn();
   if (engineThinking && turnColor !== myColor) return [t('thinking') + diceSuffix(), ''];
   return [(turnColor === myColor ? t('yourTurn') : t('oppTurn')) + (chess.inCheck() ? ' · ' + t('check') : '') + diceSuffix(), ''];
 }
@@ -667,15 +1165,15 @@ function renderGame(){
   $('#statusBox').innerHTML = escapeHtml(main) + (sub ? `<small>${escapeHtml(sub)}</small>` : '');
   // moves (grouped by turn; dice turns show the roll)
   let html = '';
-  if (currentGameMode === 'dice') {
+  if (currentGameMode === 'dice' || currentGameMode === 'cards') {
     let group = null;
     const flush = () => {
       if (!group) return;
-      html += `<li><span class="mv">${group.color === 'w' ? '♔' : '♚'} 🎲${group.diceValue || '?'}</span><span class="mv wide">${group.sans.join(' ')}</span></li>`;
+      html += `<li><span class="mv">${group.color === 'w' ? '♔' : '♚'} ${currentGameMode === 'cards' ? '🃏' : '🎲' + (group.diceValue || '?')}</span><span class="mv wide">${group.sans.join(' ')}</span></li>`;
     };
     for (const m of localMoves) {
       if (!group || group.turnSeq !== m.turnSeq) { flush(); group = { turnSeq:m.turnSeq, color:m.color, diceValue:m.diceValue, sans:[] }; }
-      group.sans.push(m.san);
+      group.sans.push(m.kind === 'card' ? (CARD_ICONS[m.card] || '🃏') + ' ' + cardName(m.card) + (m.targets ? ' ' + m.targets.join('-') : '') : m.san);
     }
     flush();
   } else {
@@ -686,7 +1184,7 @@ function renderGame(){
   const ml = $('#moveList'); ml.innerHTML = html; ml.scrollTop = ml.scrollHeight;
   $('#fenInput').value = chess.fen();
   $('#pgnInput').value = mode === 'friend' && friend?.state ? friend.state.pgn : localPgn();
-  renderDicePanel();
+  renderDicePanel(); renderCardPanel();
   renderInvite(); renderOffers(); renderAiPanel(); renderControls(); renderOverlay();
   maybeFriendAiMove();
 }
@@ -757,7 +1255,7 @@ async function maybeFriendAiMove(){
   const s = friend.state;
   const seat = s.seats[myColor];
   if (s.status !== 'active' || !seat || !seat.aiActive) return;
-  const turnColor = s.dice ? s.dice.turnColor : s.turn;
+  const turnColor = s.dice ? s.dice.turnColor : s.cards ? s.cards.turnColor : s.turn;
   if (turnColor !== myColor) return;
   // Dice mode: the AI rolls first (server-side roll, visible to both).
   if (s.gameMode === 'dice' && s.dice && s.dice.phase === 'awaiting_roll') {
@@ -773,26 +1271,55 @@ async function maybeFriendAiMove(){
     }
     return;
   }
+  // Luck Cards: the AI draws first (server-side, visible to both), then
+  // resolves any target card, then moves. Toggling off stops it at once.
+  if (s.gameMode === 'cards' && s.cards && s.cards.phase === 'awaiting_draw') {
+    const drawKey = 'draw|' + s.version + '|' + s.cards.drawId;
+    if (aiComputingFor === drawKey) return;
+    aiComputingFor = drawKey;
+    await new Promise((r) => setTimeout(r, 700));
+    if (aiComputingFor === drawKey) aiComputingFor = null;
+    if (mode === 'friend' && friend?.state?.status === 'active' &&
+        friend.state.cards?.phase === 'awaiting_draw' && friend.state.cards.turnColor === myColor &&
+        friend.state.seats[myColor].aiActive) {
+      friendEmit('drawCard', {});
+    }
+    return;
+  }
+  if (s.gameMode === 'cards' && s.cards && s.cards.phase === 'resolving') {
+    if (cardAnimating) return;
+    const resolveKey = 'resolve|' + s.version + '|' + s.cards.drawId;
+    if (aiComputingFor === resolveKey) return;
+    aiComputingFor = resolveKey;
+    await new Promise((r) => setTimeout(r, 650));
+    if (aiComputingFor === resolveKey) aiComputingFor = null;
+    if (mode === 'friend' && friend?.state?.status === 'active' &&
+        friend.state.cards?.phase === 'resolving' && friend.state.cards.turnColor === myColor &&
+        friend.state.seats[myColor].aiActive) {
+      const targets = chooseCardTargetForAi(friend.state.cards, friend.state.fen);
+      if (targets) friendEmit('applyCard', { targets, target:targets[0], target2:targets[1] });
+    }
+    return;
+  }
   if (s.gameMode === 'dice' && (!s.dice || s.dice.phase !== 'moving' || s.dice.remaining <= 0)) return;
-  if (diceAnimating) return;
+  if (s.gameMode === 'cards' && (!s.cards || s.cards.phase !== 'moving' || s.cards.remaining <= 0)) return;
+  if (diceAnimating || cardAnimating) return;
   const key = s.fen + '|' + s.version;
   if (aiComputingFor === key) return;
   aiComputingFor = key;
   const gen = aiGeneration;
   const fenAtStart = s.fen;
   await new Promise((r) => setTimeout(r, 650)); // natural pacing
-  const stillValid = () => !diceAnimating && gen === aiGeneration && mode === 'friend' && friend && friend.state &&
+  const stillValid = () => !diceAnimating && !cardAnimating && gen === aiGeneration && mode === 'friend' && friend && friend.state &&
     friend.state.status === 'active' &&
-    (friend.state.dice ? friend.state.dice.turnColor : friend.state.turn) === myColor &&
+    (friend.state.dice ? friend.state.dice.turnColor : friend.state.cards ? friend.state.cards.turnColor : friend.state.turn) === myColor &&
     friend.state.fen === fenAtStart && friend.state.seats[myColor].aiActive &&
-    (friend.state.gameMode !== 'dice' || (friend.state.dice.phase === 'moving' && friend.state.dice.remaining > 0));
+    (friend.state.gameMode !== 'dice' || (friend.state.dice.phase === 'moving' && friend.state.dice.remaining > 0)) &&
+    (friend.state.gameMode !== 'cards' || (friend.state.cards.phase === 'moving' && friend.state.cards.remaining > 0));
   if (!stillValid()) { if (aiComputingFor === key) aiComputingFor = null; return; }
-  let uci = bookMove();
-  if (!uci) {
-    const cfg = LEVELS[seat.aiLevel] || LEVELS.intermediate;
-    const res = await engine.bestMove(fenAtStart, cfg);
-    uci = res.best;
-  }
+  const cfg = LEVELS[seat.aiLevel] || LEVELS.intermediate;
+  const uci = await chooseEngineMove(fenAtStart, cfg,
+    friend.state.gameMode === 'cards' ? friend.state.cards.effects : []);
   if (aiComputingFor === key) aiComputingFor = null;
   if (!stillValid() || !uci || uci === '(none)') return;
   friendEmit('move', {
@@ -812,8 +1339,8 @@ function renderControls(){
   const active = mode === 'friend' ? friend?.state?.status === 'active' : !computerOver;
   btn('⇅ ' + t('flip'), () => { orientation = orientation === 'w' ? 'b' : 'w'; renderGame(); });
   if (mode === 'computer') {
-    btn(t('hint'), analyse, '', engineThinking || diceAnimating);
-    btn(t('undo'), undoComputer, '', engineThinking || diceAnimating || undoSnapshots.length === 0);
+    btn(t('hint'), analyse, '', engineThinking || diceAnimating || cardAnimating);
+    btn(t('undo'), undoComputer, '', engineThinking || diceAnimating || cardAnimating || undoSnapshots.length === 0);
     if (active) btn(t('resign'), () => { computerGeneration++; computerOver = { winner: myColor === 'w' ? 'b' : 'w', reason:'resign' }; sndEnd(); renderGame(); }, 'danger');
     btn(t('newGame'), () => startComputerGame(myColor, currentGameMode));
   } else {
@@ -853,11 +1380,14 @@ function goHome(){
 
 /* ============ move input ============ */
 function myTurn(){
-  if (diceAnimating) return false;
+  if (diceAnimating || cardAnimating) return false;
   if (mode === 'computer') {
     if (computerOver || engineThinking) return false;
     if (currentGameMode === 'dice') {
       return !!diceState && diceState.phase === 'moving' && diceState.remaining > 0 && diceState.turnColor === myColor;
+    }
+    if (currentGameMode === 'cards') {
+      return !!cardsState && cardsState.phase === 'moving' && cardsState.remaining > 0 && cardsState.turnColor === myColor;
     }
     return chess.turn() === myColor;
   }
@@ -868,19 +1398,22 @@ function myTurn(){
     if (s.gameMode === 'dice') {
       return !!s.dice && s.dice.phase === 'moving' && s.dice.remaining > 0 && s.dice.turnColor === myColor;
     }
+    if (s.gameMode === 'cards') {
+      return !!s.cards && s.cards.phase === 'moving' && s.cards.remaining > 0 && s.cards.turnColor === myColor;
+    }
     return s.turn === myColor;
   }
   return false;
 }
 function selectSquare(name){
   selected = name;
-  legalTargets = chess.moves({ square:name, verbose:true });
+  legalTargets = constrainedMoves(chess, currentGameMode === 'cards' ? (currentCards()?.effects || []) : []).filter((m) => m.from === name);
   renderBoard();
 }
 function clearSelection(){ selected = null; legalTargets = []; }
 let pendingPromo = null;
 function tryMove(from, to){
-  const candidates = chess.moves({ square:from, verbose:true }).filter((m) => m.to === to);
+  const candidates = constrainedMoves(chess, currentGameMode === 'cards' ? (currentCards()?.effects || []) : []).filter((m) => m.from === from && m.to === to);
   if (!candidates.length) return false;
   if (candidates.some((m) => m.promotion)) {
     pendingPromo = { from, to };
@@ -914,7 +1447,7 @@ function executeMove(from, to, promotion){
     afterLocalMove(move);
     if (computerOver) sndEnd();
     renderGame();
-    const turnColor = diceState ? diceState.turnColor : chess.turn();
+    const turnColor = diceState ? diceState.turnColor : cardsState ? cardsState.turnColor : chess.turn();
     if (!computerOver && turnColor !== myColor) setTimeout(engineMove, 300);
   } else if (mode === 'friend') {
     clearSelection(); renderBoard();
@@ -932,9 +1465,10 @@ function squareFromEvent(e){
 }
 let drag = null;
 $('#board').addEventListener('pointerdown', (e) => {
-  if (!myTurn()) return;
   const name = squareFromEvent(e);
   if (!name) return;
+  if (handleCardTargetClick(name)) return;
+  if (!myTurn()) return;
   const piece = chess.get(name);
   if (selected && name !== selected && legalTargets.some((m) => m.to === name)) {
     tryMove(selected, name);
@@ -985,52 +1519,82 @@ function startComputerGame(color, gameMode){
 }
 async function engineMove(){
   if (mode !== 'computer' || computerOver) return;
-  const turnColor = diceState ? diceState.turnColor : chess.turn();
+  const turnColor = diceState ? diceState.turnColor : cardsState ? cardsState.turnColor : chess.turn();
   if (turnColor === myColor) return;
   const gen = computerGeneration;
   engineThinking = true; renderGame();
   const alive = () => gen === computerGeneration && mode === 'computer' && !computerOver;
-  // Dice: computer rolls first (animated, visible), then plays N moves.
-  if (currentGameMode === 'dice' && diceState.phase === 'awaiting_roll') {
-    await new Promise((r) => setTimeout(r, 550));
-    if (!alive()) { engineThinking = false; return; }
-    const value = 1 + (crypto.getRandomValues(new Uint8Array(1))[0] % 6);
-    await new Promise((resolve) => animateDice(value, resolve));
-    if (!alive()) { engineThinking = false; renderGame(); return; }
-    diceState.value = value; diceState.remaining = value; diceState.phase = 'moving'; diceState.rollId++;
-    toast(t('diceRolledOpp').replace('{n}', value));
-    renderGame();
-  }
-  while (alive()) {
-    const tc = diceState ? diceState.turnColor : chess.turn();
-    if (tc === myColor) break;
-    if (currentGameMode === 'dice' && (!diceState || diceState.phase !== 'moving' || diceState.remaining <= 0)) break;
-    const fenAtStart = chess.fen();
-    let uci = bookMove();
-    if (!uci) {
-      const { best } = await engine.bestMove(fenAtStart, LEVELS[level]);
-      uci = best;
+  const computerTurn = () => {
+    const tc = diceState ? diceState.turnColor : cardsState ? cardsState.turnColor : chess.turn();
+    return tc !== myColor;
+  };
+  let guard = 0;
+  while (alive() && computerTurn() && guard++ < 12) {
+    // Dice: computer rolls first (animated, visible), then plays N moves.
+    if (currentGameMode === 'dice' && diceState.phase === 'awaiting_roll') {
+      await new Promise((r) => setTimeout(r, 550));
+      if (!alive()) break;
+      const value = 1 + (crypto.getRandomValues(new Uint8Array(1))[0] % 6);
+      await new Promise((resolve) => animateDice(value, resolve));
+      if (!alive()) break;
+      diceState.value = value; diceState.remaining = value; diceState.phase = 'moving'; diceState.rollId++;
+      toast(t('diceRolledOpp').replace('{n}', value));
+      renderGame();
+      continue;
     }
+    // Luck Cards: computer draws (animated, visible), resolves, then moves.
+    if (currentGameMode === 'cards' && cardsState.phase === 'awaiting_draw') {
+      await new Promise((r) => setTimeout(r, 550));
+      if (!alive()) break;
+      drawLocalCard();
+      lastAnimatedDrawId = cardsState.drawId;
+      await new Promise((resolve) => animateCard(resolve));
+      if (!alive()) break;
+      announceCard(cardsState, cardsState.turnColor === myColor ? otherColor(myColor) : cardsState.turnColor);
+      if (cardsState.lastEvent?.type === 'frozenPass') {
+        toast(t('frozenPassOpp'));
+      }
+      renderGame();
+      continue;
+    }
+    if (currentGameMode === 'cards' && cardsState.phase === 'resolving') {
+      await new Promise((r) => setTimeout(r, 650));
+      if (!alive()) break;
+      refreshLocalCardTargets();
+      const targets = chooseCardTargetForAi(cardsState, chess.fen());
+      if (!targets || !resolveLocalCard(targets)) break;
+      sndMove();
+      renderGame();
+      continue;
+    }
+    if (currentGameMode === 'dice' && (!diceState || diceState.phase !== 'moving' || diceState.remaining <= 0)) break;
+    if (currentGameMode === 'cards' && (!cardsState || cardsState.phase !== 'moving' || cardsState.remaining <= 0)) break;
+    const fenAtStart = chess.fen();
+    const uci = await chooseEngineMove(fenAtStart, LEVELS[level],
+      currentGameMode === 'cards' ? cardsState.effects : []);
     if (!alive() || chess.fen() !== fenAtStart || !uci || uci === '(none)') break;
     const move = applyLocalSubmove(uci.slice(0,2), uci.slice(2,4), uci[4] || undefined);
     if (!move) break;
     afterLocalMove(move);
     if (computerOver) sndEnd();
     renderGame();
-    if (currentGameMode !== 'dice') break;
+    if (currentGameMode === 'classic') break;
     await new Promise((r) => setTimeout(r, 520)); // pacing between sub-moves
   }
   engineThinking = false;
   if (gen === computerGeneration && mode === 'computer') renderGame();
 }
 function undoComputer(){
-  if (engineThinking || diceAnimating || !undoSnapshots.length) return;
+  if (engineThinking || diceAnimating || cardAnimating || !undoSnapshots.length) return;
   computerGeneration++;
   const snap = JSON.parse(undoSnapshots.pop());
   chess = new Chess(snap.fen);
   localMoves = snap.localMoves; localTurnSeq = snap.localTurnSeq;
   localPositionCounts = snap.localPositionCounts;
-  diceState = snap.diceState; computerOver = snap.computerOver; lastMove = snap.lastMove;
+  diceState = snap.diceState; cardsState = snap.cardsState || null;
+  capturedLocal = snap.capturedLocal || freshCaptured();
+  computerOver = snap.computerOver; lastMove = snap.lastMove;
+  selectedCardTargets = [];
   diceFaceValue = diceState && diceState.value ? diceState.value : null;
   clearSelection(); hintSquares = null;
   renderGame();
@@ -1039,7 +1603,12 @@ async function analyse(){
   const box = $('#analysisBox');
   box.classList.remove('hidden'); box.textContent = t('analysing');
   const fen = chess.fen();
-  const { best, info } = await engine.bestMove(fen, { skill:20, depth:15, movetime:1200 });
+  const effects = currentGameMode === 'cards' ? (currentCards()?.effects || []) : [];
+  if (!constrainedMoves(new Chess(fen), effects).length) { box.classList.add('hidden'); return; }
+  const { best: engineBest, info } = await engine.bestMove(fen, { skill:20, depth:15, movetime:1200 });
+  const legalUci = new Set(constrainedMoves(new Chess(fen), effects).map((m) => m.from + m.to + (m.promotion || '')));
+  const best = legalUci.has(engineBest) ? engineBest
+    : await chooseEngineMove(fen, { skill:20, depth:15, movetime:1200 }, effects);
   if (chess.fen() !== fen || !best || best === '(none)') { box.classList.add('hidden'); return; }
   const probe = new Chess(fen);
   let san = best;
@@ -1091,6 +1660,26 @@ function ensureSocket(){
       toast((ev.color === myColor ? t('diceRolledYou') : t('diceRolledOpp')).replaceAll('{n}', ev.value));
     }
   });
+  socket.on('cardDraw', (ev) => {
+    if (mode !== 'friend' || !friend || ev.code !== friend.code) return;
+    if (ev.drawId > lastAnimatedDrawId) {
+      lastAnimatedDrawId = ev.drawId;
+      animateCard(() => {
+        if (ev.card) {
+          let msg = (ev.color === myColor ? t('cardDrawnYou') : t('cardDrawnOpp'))
+            .replace('{card}', cardName(ev.card));
+          if (ev.converted) msg += ' · ' + t('cardConverted').replace('{from}', cardName(ev.originalCard));
+          toast(msg);
+        } else {
+          toast(ev.color === myColor ? t('frozenPassYou') : t('frozenPassOpp'));
+        }
+      });
+    }
+  });
+  socket.on('cardResolved', (ev) => {
+    if (mode !== 'friend' || !friend || ev.code !== friend.code) return;
+    sndMove();
+  });
   socket.on('state', (state) => {
     if (mode === 'friend' && friend && state.code === friend.code) {
       const prevMoves = friend.state ? friend.state.moves.length : 0;
@@ -1110,20 +1699,33 @@ function ensureSocket(){
         animateDice(state.dice.value);
         return;
       }
+      if (state.gameMode === 'cards' && state.cards && state.cards.drawId > lastAnimatedDrawId &&
+          state.cards.card) {
+        lastAnimatedDrawId = state.cards.drawId;
+        renderGame();
+        animateCard(() => announceCard(state.cards, state.cards.turnColor));
+        return;
+      }
       renderGame();
     }
   });
   return socket;
 }
 function syncChessFromState(state){
-  currentGameMode = state.gameMode === 'dice' ? 'dice' : 'classic';
+  currentGameMode = ['dice', 'cards'].includes(state.gameMode) ? state.gameMode : 'classic';
   diceState = state.dice ? { ...state.dice } : null;
+  cardsState = state.cards ? { ...state.cards, effects:(state.cards.effects || []).map((e) => ({ ...e })) } : null;
+  if (state.captured) capturedLocal = JSON.parse(JSON.stringify(state.captured));
+  if (!cardsState || cardsState.phase !== 'resolving' || cardsState.turnColor !== myColor) selectedCardTargets = [];
   chess = new Chess(state.fen);
   localMoves = state.moves.map((m) => ({ ...m }));
   if (state.dice && state.dice.rollId > lastAnimatedRollId && state.dice.phase !== 'moving') {
     lastAnimatedRollId = state.dice.rollId;
   }
   if (!diceAnimating) diceFaceValue = state.dice && state.dice.value ? state.dice.value : null;
+  if (state.cards && state.cards.drawId > lastAnimatedDrawId && state.cards.phase === 'awaiting_draw') {
+    lastAnimatedDrawId = state.cards.drawId;
+  }
   if (state.moves.length) {
     const m = state.moves[state.moves.length - 1];
     lastMove = { from:m.from, to:m.to };
@@ -1133,6 +1735,7 @@ function syncChessFromState(state){
 function applyFriendState(res){
   friend = { code:res.code, token:res.token, state:res.state, receivedAt:Date.now() };
   if (res.state.dice) lastAnimatedRollId = Math.max(lastAnimatedRollId, res.state.dice.rollId || 0);
+  if (res.state.cards) lastAnimatedDrawId = Math.max(lastAnimatedDrawId, res.state.cards.drawId || 0);
   myColor = res.color; orientation = res.color;
   localStorage.setItem('chessKings.session.' + res.code, JSON.stringify({ token:res.token, color:res.color }));
   syncChessFromState(res.state);
@@ -1281,6 +1884,8 @@ function gameModeWire(id, onPick){
 gameModeWire('computerModeSeg', (v) => { chosenComputerMode = v; });
 gameModeWire('friendModeSeg', (v) => { chosenFriendMode = v; });
 $('#diceBtn').addEventListener('click', onDiceClick);
+$('#cardBtn').addEventListener('click', onCardClick);
+$('#cardCancelBtn').addEventListener('click', () => { selectedCardTargets = []; renderGame(); });
 segWire('sideSeg', 'side', (v) => { chosenSide = v; });
 segWire('clockSeg', 'clock');
 segWire('friendSideSeg', 'side');
@@ -1298,6 +1903,46 @@ $('#copyInviteBtn').addEventListener('click', () => copyText($('#inviteInput').v
 $('#copyCodeBtn').addEventListener('click', () => copyText($('#codeInput').value));
 $('#copyFenBtn').addEventListener('click', () => copyText($('#fenInput').value));
 $('#copyPgnBtn').addEventListener('click', () => copyText($('#pgnInput').value));
+
+/* ============ PWA install + offline ============ */
+let deferredInstallPrompt = null;
+function isStandaloneApp(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+function refreshInstallButton(){
+  const btn = $('#installBtn');
+  if (!btn) return;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  btn.classList.toggle('hidden', isStandaloneApp() || (!deferredInstallPrompt && !ios));
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  refreshInstallButton();
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  refreshInstallButton();
+  toast(t('installDone'));
+});
+$('#installBtn').addEventListener('click', async () => {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch {}
+    deferredInstallPrompt = null;
+    refreshInstallButton();
+  } else {
+    toast(t('installIos'));
+  }
+});
+window.addEventListener('offline', () => toast(t('offlineNotice')));
+window.addEventListener('online', () => toast(t('onlineNotice')));
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+refreshInstallButton();
 
 /* ============ init ============ */
 applyLanguage();

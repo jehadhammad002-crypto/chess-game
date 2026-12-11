@@ -111,10 +111,21 @@ function ensureAiFields(seat) {
 }
 
 const START_FEN = new Chess().fen();
-const GAME_MODES = ['classic', 'dice'];
+const GAME_MODES = ['classic', 'dice', 'cards'];
+const CARD_TYPES = ['extra', 'shield', 'freeze', 'swap', 'revive'];
 const cleanGameMode = (m) => (GAME_MODES.includes(m) ? m : 'classic');
 function freshDice() {
   return { phase: 'awaiting_roll', turnColor: 'w', value: null, remaining: 0, rollId: 0 };
+}
+function freshCards() {
+  return {
+    phase: 'awaiting_draw', turnColor: 'w', card: null, originalCard: null,
+    converted: false, remaining: 0, drawId: 0, target: null, targets: null,
+    effects: [], lastEvent: null,
+  };
+}
+function freshCaptured() {
+  return { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
 }
 /** Normalise rooms created before dice mode existed (they default to classic). */
 function ensureRoomFields(room) {
@@ -137,8 +148,39 @@ function ensureRoomFields(room) {
   } else {
     room.dice = null;
   }
+  if (room.gameMode === 'cards') {
+    if (!room.cards || typeof room.cards !== 'object') room.cards = freshCards();
+    if (!['awaiting_draw', 'resolving', 'moving'].includes(room.cards.phase)) room.cards.phase = 'awaiting_draw';
+    if (!['w', 'b'].includes(room.cards.turnColor)) room.cards.turnColor = room.fen.split(' ')[1] || 'w';
+    room.cards.card = CARD_TYPES.includes(room.cards.card) ? room.cards.card : null;
+    room.cards.originalCard = CARD_TYPES.includes(room.cards.originalCard) ? room.cards.originalCard : room.cards.card;
+    room.cards.converted = room.cards.converted === true;
+    room.cards.remaining = Math.max(0, Math.min(2, Number(room.cards.remaining) || 0));
+    room.cards.drawId = Number(room.cards.drawId) || 0;
+    if (!Array.isArray(room.cards.effects)) room.cards.effects = [];
+    room.cards.effects = room.cards.effects.filter((e) => e && ['shield', 'freeze'].includes(e.kind) &&
+      ['w', 'b'].includes(e.color) && /^[a-h][1-8]$/.test(e.square || ''));
+    if (room.cards.phase !== 'awaiting_draw' && !room.cards.card) room.cards.phase = 'awaiting_draw';
+    if (room.cards.phase === 'moving' && room.cards.remaining === 0) room.cards.phase = 'awaiting_draw';
+  } else {
+    room.cards = null;
+  }
+  if (!room.captured || typeof room.captured !== 'object') {
+    room.captured = freshCaptured();
+    for (const m of room.moves || []) {
+      if (m.captured && room.captured[m.color] && m.captured in room.captured[m.color]) {
+        room.captured[m.color][m.captured]++;
+      }
+    }
+  } else {
+    const base = freshCaptured();
+    for (const c of ['w', 'b']) for (const t of Object.keys(base[c])) {
+      base[c][t] = Math.max(0, Number(room.captured[c]?.[t]) || 0);
+    }
+    room.captured = base;
+  }
   if (!room.positionCounts || typeof room.positionCounts !== 'object') {
-    room.positionCounts = { [positionKey(room.fen)]: 1 };
+    room.positionCounts = { [positionKey(room.fen, room.cards?.effects)]: 1 };
   }
   if (!Number.isFinite(room.turnSeq)) room.turnSeq = 0;
   return room;
@@ -148,8 +190,11 @@ function chessOf(room) {
   return new Chess(room.fen);
 }
 /** Repetition key: board, side to move, castling, en-passant target. */
-function positionKey(fen) {
-  return fen.split(' ').slice(0, 4).join(' ');
+function positionKey(fen, effects) {
+  const base = fen.split(' ').slice(0, 4).join(' ');
+  if (!effects || !effects.length) return base;
+  const fx = effects.map((e) => `${e.kind}:${e.color}:${e.square}`).sort().join(',');
+  return `${base}|${fx}`;
 }
 function flipFenTurn(fen, { clearEnPassant = false, fullmoveDelta = 0 } = {}) {
   const parts = fen.split(' ');
@@ -158,21 +203,278 @@ function flipFenTurn(fen, { clearEnPassant = false, fullmoveDelta = 0 } = {}) {
   if (fullmoveDelta) parts[5] = String(Math.max(1, Number(parts[5] || 1) + fullmoveDelta));
   return parts.join(' ');
 }
+
+/* ---------------- Luck Cards helpers ---------------- */
+function boardMap(fen) {
+  const map = {};
+  const rows = fen.split(' ')[0].split('/');
+  rows.forEach((row, ri) => {
+    let file = 0;
+    for (const ch of row) {
+      if (/\d/.test(ch)) file += Number(ch);
+      else {
+        map['abcdefgh'[file] + (8 - ri)] = {
+          type: ch.toLowerCase(), color: ch === ch.toUpperCase() ? 'w' : 'b',
+        };
+        file++;
+      }
+    }
+  });
+  return map;
+}
+function fenFromBoard(map, templateFen, changes = {}) {
+  const parts = templateFen.split(' ');
+  const rows = [];
+  for (let rank = 8; rank >= 1; rank--) {
+    let row = '', empty = 0;
+    for (const file of 'abcdefgh') {
+      const piece = map[file + rank];
+      if (!piece) { empty++; continue; }
+      if (empty) { row += empty; empty = 0; }
+      row += piece.color === 'w' ? piece.type.toUpperCase() : piece.type;
+    }
+    if (empty) row += empty;
+    rows.push(row);
+  }
+  parts[0] = rows.join('/');
+  if (changes.turn) parts[1] = changes.turn;
+  if (changes.castling !== undefined) parts[2] = changes.castling || '-';
+  if (changes.enPassant !== undefined) parts[3] = changes.enPassant;
+  if (changes.halfmove !== undefined) parts[4] = String(changes.halfmove);
+  if (changes.fullmove !== undefined) parts[5] = String(changes.fullmove);
+  return parts.join(' ');
+}
+function capturedSquareOf(move) {
+  return move.flags && move.flags.includes('e') ? move.to[0] + move.from[1] : move.to;
+}
+function constrainedMoves(chess, effects = []) {
+  return chess.moves({ verbose: true }).filter((m) => {
+    if (effects.some((e) => e.kind === 'freeze' && e.color === m.color && e.square === m.from)) return false;
+    if (m.captured) {
+      const capSq = capturedSquareOf(m);
+      if (effects.some((e) => e.kind === 'shield' && e.color !== m.color && e.square === capSq)) return false;
+    }
+    return true;
+  });
+}
+function isCheckFor(fen, color) {
+  const parts = fen.split(' ');
+  parts[1] = color; parts[3] = '-';
+  try { return new Chess(parts.join(' ')).inCheck(); } catch { return false; }
+}
+function removeCastlingRights(castling, rights) {
+  let out = castling === '-' ? '' : castling;
+  for (const r of rights) out = out.split(r).join('');
+  return out || '-';
+}
+function cardValidTargets(room) {
+  ensureRoomFields(room);
+  if (room.gameMode !== 'cards' || !room.cards.card) return { targets: [], pairs: [] };
+  const color = room.cards.turnColor;
+  const opp = other(color);
+  const map = boardMap(room.fen);
+  const effects = room.cards.effects;
+  const frozenSq = new Set(effects.filter((e) => e.kind === 'freeze').map((e) => e.square));
+  const shieldSq = new Set(effects.filter((e) => e.kind === 'shield').map((e) => e.square));
+  const card = room.cards.card;
+  if (card === 'shield') {
+    return { targets: Object.keys(map).filter((sq) => map[sq].color === color && map[sq].type !== 'k' && !shieldSq.has(sq)).sort(), pairs: [] };
+  }
+  if (card === 'freeze') {
+    return { targets: Object.keys(map).filter((sq) => map[sq].color === opp && map[sq].type !== 'k' && !frozenSq.has(sq)).sort(), pairs: [] };
+  }
+  if (card === 'revive') {
+    if (!room.captured[opp].p) return { targets: [], pairs: [] };
+    const rank = color === 'w' ? '2' : '7';
+    const targets = [];
+    for (const file of 'abcdefgh') {
+      const sq = file + rank;
+      if (map[sq]) continue;
+      const trial = { ...map, [sq]: { type: 'p', color } };
+      const fen = fenFromBoard(trial, room.fen, { enPassant: '-' });
+      if (!isCheckFor(fen, opp)) targets.push(sq);
+    }
+    return { targets, pairs: [] };
+  }
+  if (card === 'swap') {
+    const own = Object.keys(map).filter((sq) => map[sq].color === color && map[sq].type !== 'k' && !frozenSq.has(sq)).sort();
+    const pairs = [];
+    for (let i = 0; i < own.length; i++) for (let j = i + 1; j < own.length; j++) {
+      const a = own[i], b = own[j];
+      if ((map[a].type === 'p' && (b[1] === '1' || b[1] === '8')) ||
+          (map[b].type === 'p' && (a[1] === '1' || a[1] === '8'))) continue;
+      const trial = { ...map, [a]: map[b], [b]: map[a] };
+      const fen = fenFromBoard(trial, room.fen, { enPassant: '-' });
+      if (!isCheckFor(fen, color) && !isCheckFor(fen, opp)) pairs.push([a, b]);
+    }
+    return { targets: [...new Set(pairs.flat())].sort(), pairs };
+  }
+  return { targets: [], pairs: [] };
+}
+function expireCardEffects(room, endingTurnSeq) {
+  if (room.gameMode === 'cards' && room.cards) {
+    room.cards.effects = room.cards.effects.filter((e) => e.expiresAfterTurnSeq > endingTurnSeq);
+  }
+}
+function finishCardsTurnPass(room, color, reason) {
+  // Used when freeze constraints leave no allowed move: the turn passes
+  // (not stalemate) and play continues with the opponent drawing a card.
+  expireCardEffects(room, room.turnSeq);
+  room.turnSeq++;
+  room.cards.phase = 'awaiting_draw';
+  room.cards.card = null; room.cards.originalCard = null; room.cards.converted = false;
+  room.cards.remaining = 0; room.cards.target = null; room.cards.targets = null;
+  room.cards.turnColor = other(color);
+  room.cards.lastEvent = { type: reason, color };
+  const parts = room.fen.split(' ');
+  parts[1] = other(color); parts[3] = '-';
+  if (color === 'b') parts[5] = String(Number(parts[5] || 1) + 1);
+  room.fen = parts.join(' ');
+  if (room.clock && room.clock.initialMs) {
+    room.clock.running = other(color);
+    room.clock.lastTickAt = Date.now();
+  }
+}
+/** After a draw/resolution, detect checkmate, stalemate, or a freeze-pass. */
+function evaluateCardsPosition(room) {
+  if (room.gameMode !== 'cards' || room.status !== 'active' || room.cards.phase !== 'moving') return false;
+  const color = room.cards.turnColor;
+  const chess = chessOf(room);
+  if (chess.turn() !== color) return false;
+  const allowed = constrainedMoves(chess, room.cards.effects);
+  if (allowed.length > 0) return false;
+  if (chess.inCheck()) {
+    room.status = 'finished';
+    room.result = { winner: other(color), reason: 'checkmate' };
+    if (room.clock) room.clock.running = null;
+    room.cards.remaining = 0;
+    return true;
+  }
+  if (chess.moves().length === 0) {
+    room.status = 'finished';
+    room.result = { winner: null, reason: 'stalemate' };
+    if (room.clock) room.clock.running = null;
+    room.cards.remaining = 0;
+    return true;
+  }
+  finishCardsTurnPass(room, color, 'frozenPass');
+  return true;
+}
+function drawCard(room, color, forcedCard) {
+  const originalCard = forcedCard || CARD_TYPES[crypto.randomInt(0, CARD_TYPES.length)];
+  let card = originalCard;
+  let converted = false;
+  room.cards.card = card;
+  room.cards.originalCard = originalCard;
+  room.cards.target = null; room.cards.targets = null;
+  if (card !== 'extra') {
+    const valid = cardValidTargets(room);
+    if (!valid.targets.length) { card = 'extra'; converted = true; room.cards.card = card; }
+  }
+  room.cards.converted = converted;
+  room.cards.remaining = card === 'extra' ? 2 : 1;
+  room.cards.phase = card === 'extra' ? 'moving' : 'resolving';
+  room.cards.drawId++;
+  room.cards.lastEvent = { type: 'draw', color, card, originalCard, converted };
+  room.moves.push({
+    kind: 'card', color, from: null, to: null,
+    san: `{card ${card}${converted ? ' (converted from ' + originalCard + ')' : ''}}`,
+    promotion: null, card, originalCard, converted, targets: null,
+    turnSeq: room.turnSeq, turnEnded: false,
+  });
+  evaluateCardsPosition(room);
+  return room.cards;
+}
+function applyCardTarget(room, color, payload = {}) {
+  const opp = other(color);
+  const card = room.cards.card;
+  const valid = cardValidTargets(room);
+  const map = boardMap(room.fen);
+  let targets = null;
+  if (card === 'swap') {
+    const a = String(payload.target || payload.from || '');
+    const b = String(payload.target2 || payload.to || (Array.isArray(payload.targets) ? payload.targets[1] : ''));
+    const first = Array.isArray(payload.targets) ? String(payload.targets[0] || '') : a;
+    targets = [first, b];
+    if (!valid.pairs.some(([x, y]) => (x === targets[0] && y === targets[1]) || (x === targets[1] && y === targets[0]))) return null;
+    const [sqA, sqB] = targets;
+    const trial = { ...map, [sqA]: map[sqB], [sqB]: map[sqA] };
+    let castling = room.fen.split(' ')[2];
+    const rookRights = { a1: 'Q', h1: 'K', a8: 'q', h8: 'k' };
+    for (const sq of targets) if (rookRights[sq]) castling = removeCastlingRights(castling, rookRights[sq]);
+    room.fen = fenFromBoard(trial, room.fen, {
+      castling, enPassant: '-',
+      halfmove: Number(room.fen.split(' ')[4] || 0) + 1,
+    });
+    for (const e of room.cards.effects) {
+      if (e.square === sqA) e.square = sqB;
+      else if (e.square === sqB) e.square = sqA;
+    }
+  } else if (['shield', 'freeze', 'revive'].includes(card)) {
+    const target = String(payload.target || (Array.isArray(payload.targets) ? payload.targets[0] : ''));
+    if (!valid.targets.includes(target)) return null;
+    targets = [target];
+    if (card === 'revive') {
+      const trial = { ...map, [target]: { type: 'p', color } };
+      room.fen = fenFromBoard(trial, room.fen, { enPassant: '-', halfmove: 0 });
+      room.captured[opp].p = Math.max(0, room.captured[opp].p - 1);
+    } else {
+      const piece = map[target];
+      room.cards.effects.push({
+        kind: card, color: piece.color, square: target, pieceType: piece.type,
+        createdTurnSeq: room.turnSeq, expiresAfterTurnSeq: room.turnSeq + 1,
+      });
+      const parts = room.fen.split(' ');
+      parts[3] = '-';
+      parts[4] = String(Number(parts[4] || 0) + 1);
+      room.fen = parts.join(' ');
+    }
+  } else return null;
+
+  room.cards.target = targets[0];
+  room.cards.targets = targets;
+  room.cards.phase = 'moving';
+  room.cards.remaining = 1;
+  room.cards.lastEvent = { type: 'resolved', color, card, targets };
+  const entry = [...room.moves].reverse().find((m) => m.kind === 'card' && m.turnSeq === room.turnSeq && !m.targets);
+  if (entry) {
+    entry.targets = targets;
+    entry.from = targets[0]; entry.to = targets[1] || targets[0];
+    entry.san = `{card ${card} ${targets.join('-')}}`;
+  }
+  const key = positionKey(room.fen, room.cards.effects);
+  room.positionCounts[key] = (room.positionCounts[key] || 0) + 1;
+  if (room.positionCounts[key] >= 3) {
+    room.status = 'finished';
+    room.result = { winner: null, reason: 'threefold' };
+    if (room.clock) room.clock.running = null;
+    room.cards.remaining = 0;
+  } else {
+    evaluateCardsPosition(room);
+  }
+  return targets;
+}
+
 function pgnOf(room) {
   ensureRoomFields(room);
   const out = [];
   let moveNo = 1;
   let lastTurnSeq = -1;
   for (const m of room.moves) {
-    if (m.color === 'w') out.push(`${moveNo}.`);
-    else if (out.length === 0 || /\.$/.test(out[out.length - 1])) out.push(`${moveNo}...`);
+    if (m.kind === 'card') {
+      if (m.color === 'w') out.push(`${moveNo}.`);
+      else if (out.length === 0 || /\.$/.test(out[out.length - 1])) out.push(`${moveNo}...`);
+      out.push(m.san);
+      continue;
+    }
+    if (m.color === 'w' && !(room.gameMode === 'cards' && room.moves[room.moves.indexOf(m)-1]?.kind === 'card' && room.moves[room.moves.indexOf(m)-1]?.turnSeq === m.turnSeq)) out.push(`${moveNo}.`);
+    else if (m.color === 'b' && (out.length === 0 || /\.$/.test(out[out.length - 1]))) out.push(`${moveNo}...`);
     if (room.gameMode === 'dice' && m.diceValue && m.turnSeq !== lastTurnSeq) {
       out.push(`{dice ${m.diceValue}}`);
       lastTurnSeq = m.turnSeq;
     }
     out.push(m.san);
-    if (m.color === 'b' && (room.gameMode !== 'dice' || m.turnEnded)) moveNo++;
-    else if (room.gameMode === 'classic' && m.color === 'b') moveNo++;
+    if (m.color === 'b' && m.turnEnded) moveNo++;
   }
   return out.join(' ');
 }
@@ -207,10 +509,17 @@ function publicState(room, yourColor) {
     status: room.status,
     gameMode: room.gameMode,
     dice: room.gameMode === 'dice' ? { ...room.dice } : null,
+    cards: room.gameMode === 'cards' ? {
+      ...room.cards,
+      effects: room.cards.effects.map((e) => ({ ...e })),
+      validTargets: room.cards.phase === 'resolving' ? cardValidTargets(room).targets : [],
+      validPairs: room.cards.phase === 'resolving' ? cardValidTargets(room).pairs : [],
+    } : null,
+    captured: JSON.parse(JSON.stringify(room.captured)),
     fen: chess.fen(),
     pgn: pgnOf(room),
-    moves: room.moves.map((m) => ({ color: m.color, from: m.from, to: m.to, san: m.san, promotion: m.promotion || null, diceValue: m.diceValue || null, turnSeq: m.turnSeq ?? null, turnEnded: !!m.turnEnded })),
-    turn: room.gameMode === 'dice' && room.status === 'active' ? room.dice.turnColor : chess.turn(),
+    moves: room.moves.map((m) => ({ kind: m.kind || 'move', color: m.color, from: m.from, to: m.to, san: m.san, promotion: m.promotion || null, captured: m.captured || null, diceValue: m.diceValue || null, card: m.card || null, originalCard: m.originalCard || null, converted: !!m.converted, targets: m.targets || null, turnSeq: m.turnSeq ?? null, turnEnded: !!m.turnEnded })),
+    turn: room.status === 'active' && room.gameMode === 'dice' ? room.dice.turnColor : room.status === 'active' && room.gameMode === 'cards' ? room.cards.turnColor : chess.turn(),
     inCheck: chess.inCheck(),
     version: room.version,
     yourColor: yourColor || null,
@@ -235,19 +544,24 @@ function seatView(seat) {
   };
 }
 
-/** Apply one validated sub-move and advance classic/dice state.
- *  Returns the chess.js move object, or null if illegal.
- *  Dice rules: consecutive legal sub-moves; giving check ends the turn
- *  immediately (remaining forfeited); checkmate/draw ends the game;
- *  en passant only as the first sub-move after a double push (the target
- *  is cleared when the same side moves again); if the mover has no legal
- *  sub-move left in a non-terminal position, remaining moves are forfeited
- *  and the turn passes, so the game can never soft-lock. The king can
- *  never be captured because every sub-move is chess.js-legal. */
+/** Apply one validated sub-move and advance classic/dice/cards state.
+ *  Sequence rules (dice + Extra Move card): consecutive legal sub-moves;
+ *  giving check ends the turn immediately; checkmate/draw ends the game;
+ *  en passant only as the first sub-move after a double push. In Cards
+ *  mode shield/freeze constraints filter legal moves, effects follow
+ *  pieces (including castling rook and promotion), and checkmate /
+ *  stalemate for the next player is judged after they draw and resolve
+ *  their card, because Swap/Revive may save them. The king can never be
+ *  captured because every sub-move is chess.js-legal and constraint-checked. */
 function applyMove(room, color, input) {
   ensureRoomFields(room);
   const chess = chessOf(room);
   if (chess.turn() !== color) return null;
+  const effects = room.gameMode === 'cards' ? room.cards.effects : [];
+  const allowed = constrainedMoves(chess, effects);
+  const wanted = allowed.find((m) => m.from === input.from && m.to === input.to &&
+    (m.promotion || undefined) === (input.promotion || undefined));
+  if (!wanted) return null;
   let move;
   try {
     move = chess.move({ from: input.from, to: input.to, promotion: input.promotion || undefined });
@@ -255,16 +569,38 @@ function applyMove(room, color, input) {
   if (!move) return null;
 
   const isDice = room.gameMode === 'dice';
+  const isCards = room.gameMode === 'cards';
+  const isSequence = isDice || isCards;
   const diceValue = isDice ? room.dice.value : null;
-  let remainingAfter = isDice ? Math.max(0, room.dice.remaining - 1) : 0;
+  let remainingAfter = isDice ? Math.max(0, room.dice.remaining - 1)
+    : isCards ? Math.max(0, room.cards.remaining - 1) : 0;
   let turnEnded = true;
   let result = null;
-
   const opp = other(color);
-  const oppInCheck = chess.inCheck(); // side to move in `chess` is now the opponent
-  const oppLegal = chess.moves().length;
+  const oppInCheck = chess.inCheck();
+  const oppLegal = constrainedMoves(chess, effects).length;
+  const oppLegalUnconstrained = chess.moves().length;
 
-  if (oppInCheck && oppLegal === 0) {
+  // Track captures (for Revive Pawn) and move/remove card effects.
+  if (move.captured) {
+    room.captured[color][move.captured] = (room.captured[color][move.captured] || 0) + 1;
+  }
+  if (isCards) {
+    const capSq = capturedSquareOf(move);
+    if (move.captured) room.cards.effects = room.cards.effects.filter((e) => e.square !== capSq);
+    const rookMoves = { g1: ['h1', 'f1'], c1: ['a1', 'd1'], g8: ['h8', 'f8'], c8: ['a8', 'd8'] };
+    for (const e of room.cards.effects) {
+      if (e.square === move.from) {
+        e.square = move.to;
+        e.pieceType = move.promotion || move.piece;
+      } else if (move.flags.includes('k') || move.flags.includes('q')) {
+        const rm = rookMoves[move.to];
+        if (rm && e.square === rm[0]) e.square = rm[1];
+      }
+    }
+  }
+
+  if (!isCards && oppInCheck && oppLegal === 0) {
     result = { winner: color, reason: 'checkmate' };
   } else if (chess.isInsufficientMaterial()) {
     result = { winner: null, reason: 'insufficient' };
@@ -272,23 +608,22 @@ function applyMove(room, color, input) {
     result = { winner: null, reason: 'fifty' };
   }
 
-  if (!result && isDice && !oppInCheck && remainingAfter > 0) {
-    // Same side moves again: flip the turn back to the mover, expire the
-    // en-passant target, and undo chess.js's fullmove increment for Black
-    // so the counter advances once per full turn, not per sub-move.
+  if (!result && isSequence && !oppInCheck && remainingAfter > 0) {
     const continuedFen = flipFenTurn(chess.fen(), {
       clearEnPassant: true,
       fullmoveDelta: color === 'b' ? -1 : 0,
     });
     const continued = new Chess(continuedFen);
-    if (continued.moves().length > 0) {
+    const continuedAllowed = constrainedMoves(continued, isCards ? room.cards.effects : []);
+    if (continuedAllowed.length > 0) {
       turnEnded = false;
       room.fen = continuedFen;
-      room.dice.phase = 'moving';
-      room.dice.remaining = remainingAfter;
-      room.dice.turnColor = color;
+      if (isDice) {
+        room.dice.phase = 'moving'; room.dice.remaining = remainingAfter; room.dice.turnColor = color;
+      } else {
+        room.cards.phase = 'moving'; room.cards.remaining = remainingAfter; room.cards.turnColor = color;
+      }
     } else {
-      // No legal sub-move in a non-terminal position: forfeit the rest.
       remainingAfter = 0;
       room.fen = chess.fen();
     }
@@ -297,22 +632,21 @@ function applyMove(room, color, input) {
     remainingAfter = 0;
   }
 
-  // Repetition counting on the position with the actual next side to move.
-  const key = positionKey(room.fen);
+  const key = positionKey(room.fen, isCards ? room.cards.effects : null);
   room.positionCounts[key] = (room.positionCounts[key] || 0) + 1;
   if (!result && room.positionCounts[key] >= 3) {
     result = { winner: null, reason: 'threefold' };
   }
-  // Stalemate only counts when the turn actually passes to a side with
-  // no legal move and not in check.
-  if (!result && turnEnded && !oppInCheck && oppLegal === 0) {
+  if (!result && !isCards && turnEnded && !oppInCheck && oppLegal === 0) {
     result = { winner: null, reason: 'stalemate' };
   }
 
   room.moves.push({
-    color, from: move.from, to: move.to, san: move.san,
-    promotion: move.promotion || null,
-    diceValue, turnSeq: room.turnSeq, turnEnded,
+    kind: 'move', color, from: move.from, to: move.to, san: move.san,
+    promotion: move.promotion || null, captured: move.captured || null,
+    diceValue,
+    card: isCards ? room.cards.card : null,
+    turnSeq: room.turnSeq, turnEnded,
   });
 
   if (result) {
@@ -320,13 +654,22 @@ function applyMove(room, color, input) {
     room.result = result;
     if (room.clock) room.clock.running = null;
     if (isDice) { room.dice.remaining = 0; room.dice.phase = 'awaiting_roll'; room.dice.turnColor = opp; }
+    if (isCards) { room.cards.remaining = 0; room.cards.turnColor = opp; }
   } else if (turnEnded) {
+    const endingTurnSeq = room.turnSeq;
     room.turnSeq++;
     if (isDice) {
       room.dice.phase = 'awaiting_roll';
       room.dice.value = null;
       room.dice.remaining = 0;
       room.dice.turnColor = opp;
+    }
+    if (isCards) {
+      expireCardEffects(room, endingTurnSeq);
+      room.cards.phase = 'awaiting_draw';
+      room.cards.card = null; room.cards.originalCard = null; room.cards.converted = false;
+      room.cards.remaining = 0; room.cards.target = null; room.cards.targets = null;
+      room.cards.turnColor = opp;
     }
     if (room.clock && room.clock.initialMs) {
       room.clock.running = opp;
@@ -352,6 +695,7 @@ app.use(helmet({
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
       imgSrc: ["'self'", 'data:'],
       connectSrc: ["'self'", 'ws:', 'wss:'],
+      manifestSrc: ["'self'"],
     },
   },
 }));
@@ -370,7 +714,21 @@ app.get('/api/rooms/:code', (req, res) => {
   ensureRoomFields(room);
   res.json({ ok: true, code: room.code, status: room.status, gameMode: room.gameMode, players: [room.seats.w, room.seats.b].filter(Boolean).length });
 });
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: IS_TEST ? 0 : '1h' }));
+app.get('/manifest.webmanifest', (req, res) => {
+  res.type('application/manifest+json').set('Cache-Control', 'no-cache')
+    .sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
+});
+app.get('/sw.js', (req, res) => {
+  res.type('application/javascript').set('Cache-Control', 'no-cache')
+    .sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: IS_TEST ? 0 : '1h',
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.webmanifest')) res.type('application/manifest+json');
+    if (filePath.endsWith('sw.js') || filePath.endsWith('index.html')) res.set('Cache-Control', 'no-cache');
+  },
+}));
 app.get('/room/:code', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get(/.*/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
@@ -431,6 +789,7 @@ io.on('connection', (socket) => {
         code, createdAt: Date.now(), updatedAt: Date.now(),
         status: 'waiting', moves: [], version: 0,
         gameMode, fen: START_FEN, dice: gameMode === 'dice' ? freshDice() : null,
+        cards: gameMode === 'cards' ? freshCards() : null, captured: freshCaptured(),
         turnSeq: 0, positionCounts: { [positionKey(START_FEN)]: 1 },
         seats: { w: null, b: null },
         result: null, drawOffer: null, rematchOffer: null,
@@ -498,10 +857,15 @@ io.on('connection', (socket) => {
     }
     if (room.status !== 'active') return err(ack, 'GAME_NOT_ACTIVE');
     ensureRoomFields(room);
-    const turnColor = room.gameMode === 'dice' ? room.dice.turnColor : chessOf(room).turn();
+    const turnColor = room.gameMode === 'dice' ? room.dice.turnColor : room.gameMode === 'cards' ? room.cards.turnColor : chessOf(room).turn();
     if (turnColor !== color) return err(ack, 'NOT_YOUR_TURN');
     if (room.gameMode === 'dice' && (room.dice.phase !== 'moving' || room.dice.remaining <= 0)) {
       return err(ack, 'DICE_NOT_ROLLED');
+    }
+    if (room.gameMode === 'cards' && room.cards.phase === 'awaiting_draw') return err(ack, 'CARD_NOT_DRAWN');
+    if (room.gameMode === 'cards' && room.cards.phase === 'resolving') return err(ack, 'CARD_NOT_RESOLVED');
+    if (room.gameMode === 'cards' && (room.cards.phase !== 'moving' || room.cards.remaining <= 0)) {
+      return err(ack, 'CARD_NOT_DRAWN');
     }
     // clock timeout check before accepting the move
     const snap = settleClock(room);
@@ -558,6 +922,69 @@ io.on('connection', (socket) => {
     ok(ack, { value, state: publicState(room, color) });
   }));
 
+
+  // Luck Cards draw: server-side crypto randomness, only by the player
+  // whose turn it is and only in the awaiting-draw phase. No re-draws;
+  // the card is persisted and broadcast so both players see the same card
+  // and a refresh/reconnect cannot change it.
+  socket.on('drawCard', (payload = {}, ack) => authed(payload, ack, async (room, color) => {
+    ensureRoomFields(room);
+    if (room.gameMode !== 'cards') return err(ack, 'NOT_CARDS_MODE');
+    if (room.status !== 'active') return err(ack, 'GAME_NOT_ACTIVE');
+    if (room.cards.turnColor !== color) return err(ack, 'NOT_YOUR_TURN');
+    if (room.cards.phase !== 'awaiting_draw') return err(ack, 'CARD_ALREADY_DRAWN');
+    const snap = settleClock(room);
+    if (room.clock.initialMs && ((color === 'w' && snap.whiteMs <= 0) || (color === 'b' && snap.blackMs <= 0))) {
+      room.status = 'finished';
+      room.result = { winner: other(color), reason: 'timeout' };
+      room.clock.running = null; room.version++;
+      await persistAndBroadcast(room);
+      return err(ack, 'TIMEOUT');
+    }
+    // testCard is honoured ONLY under NODE_ENV=test for deterministic tests.
+    const forced = IS_TEST && CARD_TYPES.includes(payload.testCard) ? payload.testCard : null;
+    drawCard(room, color, forced);
+    room.version++;
+    if (room.clock.initialMs && room.status === 'active') {
+      room.clock.running = room.cards.turnColor;
+      room.clock.lastTickAt = Date.now();
+    }
+    await persistAndBroadcast(room);
+    io.in(room.code).emit('cardDraw', {
+      code: room.code, color, card: room.cards.card, originalCard: room.cards.originalCard,
+      converted: room.cards.converted, drawId: room.cards.drawId,
+    });
+    ok(ack, { card: room.cards.card, state: publicState(room, color) });
+  }));
+
+  socket.on('applyCard', (payload = {}, ack) => authed(payload, ack, async (room, color) => {
+    ensureRoomFields(room);
+    if (room.gameMode !== 'cards') return err(ack, 'NOT_CARDS_MODE');
+    if (room.status !== 'active') return err(ack, 'GAME_NOT_ACTIVE');
+    if (room.cards.turnColor !== color) return err(ack, 'NOT_YOUR_TURN');
+    if (room.cards.phase !== 'resolving') return err(ack, 'CARD_NOT_RESOLVING');
+    const snap = settleClock(room);
+    if (room.clock.initialMs && ((color === 'w' && snap.whiteMs <= 0) || (color === 'b' && snap.blackMs <= 0))) {
+      room.status = 'finished';
+      room.result = { winner: other(color), reason: 'timeout' };
+      room.clock.running = null; room.version++;
+      await persistAndBroadcast(room);
+      return err(ack, 'TIMEOUT');
+    }
+    const targets = applyCardTarget(room, color, payload);
+    if (!targets) return err(ack, 'INVALID_CARD_TARGET');
+    room.version++;
+    if (room.clock.initialMs && room.status === 'active') {
+      room.clock.running = room.cards.turnColor;
+      room.clock.lastTickAt = Date.now();
+    }
+    await persistAndBroadcast(room);
+    io.in(room.code).emit('cardResolved', {
+      code: room.code, color, card: room.cards.card, targets, drawId: room.cards.drawId,
+    });
+    ok(ack, { targets, state: publicState(room, color) });
+  }));
+
   socket.on('resign', (payload = {}, ack) => authed(payload, ack, async (room, color) => {
     if (room.status !== 'active' && room.status !== 'waiting') return err(ack, 'GAME_NOT_ACTIVE');
     settleClock(room);
@@ -600,12 +1027,14 @@ io.on('connection', (socket) => {
     // both agreed: reset, swap colours (seats keep their tokens)
     const tmp = room.seats.w; room.seats.w = room.seats.b; room.seats.b = tmp;
     for (const c of ['w', 'b']) if (room.seats[c]) { ensureAiFields(room.seats[c]); room.seats[c].aiActive = false; }
-    ensureRoomFields(room); // rematch keeps the same gameMode (classic/dice)
+    ensureRoomFields(room); // rematch keeps the same gameMode (classic/dice/cards)
     room.moves = []; room.result = null; room.drawOffer = null; room.rematchOffer = null;
     room.processedMoveIds = [];
     room.fen = START_FEN; room.turnSeq = 0;
     room.positionCounts = { [positionKey(START_FEN)]: 1 };
     room.dice = room.gameMode === 'dice' ? freshDice() : null;
+    room.cards = room.gameMode === 'cards' ? freshCards() : null;
+    room.captured = freshCaptured();
     room.status = room.seats.w && room.seats.b ? 'active' : 'waiting';
     const init = room.clock ? room.clock.initialMs : 0;
     room.clock = { initialMs: init, whiteMs: init, blackMs: init, running: init && room.status === 'active' ? 'w' : null, lastTickAt: Date.now() };
@@ -706,4 +1135,4 @@ async function start() {
 }
 if (require.main === module) start().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { app, server, io, store, start };
+module.exports = { app, server, io, store, start, _test: { constrainedMoves, cardValidTargets, drawCard, applyCardTarget, evaluateCardsPosition, freshCards, freshCaptured, positionKey } };

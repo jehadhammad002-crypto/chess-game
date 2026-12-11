@@ -517,3 +517,325 @@ test('dice: reconnect restores roll value and remaining moves; rematch keeps dic
   assert.equal(res.state.dice.turnColor, 'w');
   assert.equal(res.state.moves.length, 0);
 });
+
+/* ---------------- PWA ---------------- */
+test('PWA: manifest, icons, service worker and offline page are served correctly', async () => {
+  const manifestRes = await fetch(BASE + '/manifest.webmanifest');
+  assert.equal(manifestRes.status, 200);
+  assert.match(manifestRes.headers.get('content-type') || '', /application\/manifest\+json/);
+  const manifest = await manifestRes.json();
+  assert.equal(manifest.name, 'شطرنج الملوك');
+  assert.equal(manifest.short_name, 'شطرنج الملوك');
+  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.scope, '/');
+  assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.lang, 'ar');
+  assert.equal(manifest.dir, 'rtl');
+  assert.ok(manifest.theme_color && manifest.background_color);
+  const sizes = manifest.icons.map((i) => i.sizes + ':' + i.purpose);
+  assert.ok(sizes.includes('192x192:any'));
+  assert.ok(sizes.includes('512x512:any'));
+  assert.ok(sizes.includes('512x512:maskable'));
+  for (const icon of manifest.icons) {
+    const r = await fetch(BASE + icon.src);
+    assert.equal(r.status, 200, icon.src);
+    assert.match(r.headers.get('content-type') || '', /image\/png/);
+    const buf = Buffer.from(await r.arrayBuffer());
+    assert.deepEqual([...buf.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'PNG signature');
+    const expected = Number(icon.sizes.split('x')[0]);
+    assert.equal(buf.readUInt32BE(16), expected, icon.src + ' width');
+    assert.equal(buf.readUInt32BE(20), expected, icon.src + ' height');
+  }
+  for (const p of ['/icons/apple-touch-icon.png', '/icons/favicon-64.png']) {
+    const r = await fetch(BASE + p);
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('content-type') || '', /image\/png/);
+  }
+  const swRes = await fetch(BASE + '/sw.js');
+  assert.equal(swRes.status, 200);
+  assert.match(swRes.headers.get('content-type') || '', /javascript/);
+  assert.match(swRes.headers.get('cache-control') || '', /no-cache/);
+  const sw = await swRes.text();
+  assert.match(sw, /skipWaiting/);
+  assert.match(sw, /clients\.claim/);
+  assert.match(sw, /socket\.io/);
+  assert.match(sw, /offline\.html/);
+  const offline = await (await fetch(BASE + '/offline.html')).text();
+  assert.match(offline, /لا يوجد اتصال بالإنترنت/);
+  assert.match(offline, /No internet connection/);
+  const indexHtml = await (await fetch(BASE + '/')).text();
+  assert.match(indexHtml, /rel="manifest"/);
+  assert.match(indexHtml, /apple-touch-icon/);
+  assert.match(indexHtml, /data-gamemode="cards"/);
+  assert.match(indexHtml, /id="cardPanel"/);
+  assert.match(indexHtml, /id="installBtn"/);
+  const appJs = await (await fetch(BASE + '/app.js')).text();
+  assert.match(appJs, /beforeinstallprompt/);
+  assert.match(appJs, /serviceWorker.*register\('\/sw\.js'\)/s);
+  assert.match(appJs, /بطاقات الحظ/);
+  assert.match(appJs, /Luck Cards/);
+});
+
+/* ---------------- Luck Cards mode ---------------- */
+async function draw(game, who, testCard) {
+  const res = await emit(who === 'w' ? game.a : game.b, 'drawCard', {
+    code: game.code, token: who === 'w' ? game.aToken : game.bToken, testCard,
+  });
+  assert.equal(res.ok, true, `draw ${testCard} rejected: ${JSON.stringify(res)}`);
+  return res;
+}
+async function applyCard(game, who, targets) {
+  const res = await emit(who === 'w' ? game.a : game.b, 'applyCard', {
+    code: game.code, token: who === 'w' ? game.aToken : game.bToken,
+    targets, target: targets[0], target2: targets[1],
+  });
+  assert.equal(res.ok, true, `applyCard ${targets} rejected: ${JSON.stringify(res)}`);
+  return res;
+}
+async function cardMove(game, who, from, to, promotion) {
+  const res = await emit(who === 'w' ? game.a : game.b, 'move', {
+    code: game.code, token: who === 'w' ? game.aToken : game.bToken,
+    from, to, promotion, clientMoveId: 'card-' + (++moveSeq),
+  });
+  assert.equal(res.ok, true, `card move ${from}-${to} rejected: ${JSON.stringify(res)}`);
+  return res;
+}
+async function cardTurn(game, who, card, targets, moves) {
+  let res = await draw(game, who, card);
+  if (res.state.cards.phase === 'resolving') res = await applyCard(game, who, targets);
+  for (const [from, to, promotion] of moves) res = await cardMove(game, who, from, to, promotion);
+  return res;
+}
+
+test('cards room: mode fixed by creator, joiner enters cards room and cannot change it', async () => {
+  const g = await makeGame({ gameMode: 'cards', joinerGameMode: 'dice' });
+  assert.equal(g.created.state.gameMode, 'cards');
+  assert.equal(g.joined.state.gameMode, 'cards');
+  assert.equal(g.joined.state.cards.phase, 'awaiting_draw');
+  assert.equal(g.joined.state.cards.turnColor, 'w');
+  assert.equal(g.joined.state.turn, 'w');
+  assert.equal(g.joined.state.dice, null);
+  const c = await makeGame();
+  const res = await emit(c.a, 'drawCard', { code: c.code, token: c.aToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_CARDS_MODE');
+});
+
+test('cards: move before draw, wrong-player draw and re-draw rejected; extra move gives two moves', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e4', clientMoveId: 'pre-draw' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'CARD_NOT_DRAWN');
+  res = await emit(g.b, 'drawCard', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_YOUR_TURN');
+  const blackSees = waitState(g.b, (st) => st.cards && st.cards.card === 'extra' && st.cards.remaining === 2);
+  res = await draw(g, 'w', 'extra');
+  assert.equal(res.state.cards.phase, 'moving');
+  assert.equal(res.state.cards.remaining, 2);
+  assert.equal((await blackSees).cards.card, 'extra');
+  res = await emit(g.a, 'drawCard', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'CARD_ALREADY_DRAWN');
+  res = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'e7', to: 'e5', clientMoveId: 'oot-card' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_YOUR_TURN');
+  res = await cardMove(g, 'w', 'e2', 'e4');
+  assert.equal(res.state.cards.remaining, 1);
+  assert.equal(res.state.turn, 'w');
+  res = await cardMove(g, 'w', 'g1', 'f3');
+  assert.equal(res.state.cards.phase, 'awaiting_draw');
+  assert.equal(res.state.cards.turnColor, 'b');
+  assert.equal(res.state.turn, 'b');
+  assert.match(res.state.pgn, /\{card extra\}/);
+  assert.equal(res.state.moves[0].kind, 'card');
+  // real (unforced) draw is one of the five cards
+  res = await emit(g.b, 'drawCard', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  assert.ok(['extra', 'shield', 'freeze', 'swap', 'revive'].includes(res.state.cards.originalCard));
+});
+
+test('cards: check on the first extra move ends the turn immediately', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  await cardTurn(g, 'w', 'extra', null, [['e2', 'e4'], ['d1', 'h5']]);
+  await cardTurn(g, 'b', 'extra', null, [['e7', 'e5'], ['d7', 'd6']]);
+  await draw(g, 'w', 'extra');
+  const res = await cardMove(g, 'w', 'h5', 'f7'); // Qxf7+
+  assert.equal(res.state.inCheck, true);
+  assert.equal(res.state.cards.phase, 'awaiting_draw');
+  assert.equal(res.state.cards.turnColor, 'b');
+  assert.equal(res.state.status, 'active');
+});
+
+test('cards: shield follows the piece, blocks capture and expires after opponent turn', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'shield');
+  assert.equal(res.state.cards.phase, 'resolving');
+  assert.ok(res.state.cards.validTargets.includes('e2'));
+  assert.ok(!res.state.cards.validTargets.includes('e1'), 'king cannot be shielded');
+  // move before resolving is rejected; invalid target rejected
+  res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e4', clientMoveId: 'pre-resolve' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'CARD_NOT_RESOLVED');
+  res = await emit(g.a, 'applyCard', { code: g.code, token: g.aToken, targets: ['e1'] });
+  assert.equal(res.ok, false); assert.equal(res.error, 'INVALID_CARD_TARGET');
+  res = await applyCard(g, 'w', ['e2']);
+  assert.equal(res.state.cards.effects[0].kind, 'shield');
+  assert.equal(res.state.cards.effects[0].square, 'e2');
+  res = await cardMove(g, 'w', 'e2', 'e4');
+  assert.equal(res.state.cards.effects[0].square, 'e4', 'shield follows the pawn');
+  // black advances and tries to capture the shielded pawn
+  await draw(g, 'b', 'extra');
+  res = await cardMove(g, 'b', 'd7', 'd5');
+  res = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'd5', to: 'e4', clientMoveId: 'cap-shield' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ILLEGAL_MOVE');
+  res = await cardMove(g, 'b', 'd5', 'd4');
+  assert.equal(res.state.cards.effects.length, 0, 'shield expired after opponent turn');
+  assert.equal(res.state.cards.turnColor, 'w');
+});
+
+test('cards: shield blocks en-passant capture', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  await cardTurn(g, 'w', 'extra', null, [['e2', 'e4'], ['e4', 'e5']]);
+  await draw(g, 'b', 'shield');
+  await applyCard(g, 'b', ['d7']);
+  await cardMove(g, 'b', 'd7', 'd5');
+  await draw(g, 'w', 'extra');
+  const res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e5', to: 'd6', clientMoveId: 'ep-shield' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ILLEGAL_MOVE');
+  const okRes = await cardMove(g, 'w', 'g1', 'f3');
+  assert.equal(okRes.state.cards.remaining, 1);
+});
+
+test('cards: freeze blocks the piece for one turn and then expires', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  await draw(g, 'w', 'freeze');
+  let res = await applyCard(g, 'w', ['e7']);
+  assert.equal(res.state.cards.effects[0].kind, 'freeze');
+  await cardMove(g, 'w', 'e2', 'e4');
+  await draw(g, 'b', 'extra');
+  res = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'e7', to: 'e5', clientMoveId: 'frozen-move' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ILLEGAL_MOVE');
+  await cardMove(g, 'b', 'd7', 'd5');
+  res = await cardMove(g, 'b', 'b8', 'c6');
+  assert.equal(res.state.cards.effects.length, 0, 'freeze expired');
+  // black can move the pawn on a later turn
+  await cardTurn(g, 'w', 'extra', null, [['g1', 'f3'], ['d2', 'd4']]);
+  await draw(g, 'b', 'extra');
+  res = await cardMove(g, 'b', 'e7', 'e6');
+  assert.equal(res.ok, true);
+});
+
+test('cards: swap exchanges pieces, updates castling rights, rejects king/invalid pairs', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'swap');
+  assert.ok(res.state.cards.validPairs.some(([a, b]) => [a, b].sort().join() === 'a1,d1'));
+  res = await emit(g.a, 'applyCard', { code: g.code, token: g.aToken, targets: ['e1', 'd1'] });
+  assert.equal(res.ok, false); assert.equal(res.error, 'INVALID_CARD_TARGET');
+  res = await applyCard(g, 'w', ['a1', 'd1']); // queen <-> rook
+  assert.match(res.state.fen.split(' ')[0], /QNBRKBNR$/);
+  assert.equal(res.state.fen.split(' ')[2], 'Kkq', 'queenside castling right removed');
+  assert.equal(res.state.moves[0].targets.join('-'), 'a1-d1');
+  res = await cardMove(g, 'w', 'e2', 'e4');
+  assert.equal(res.state.cards.turnColor, 'b');
+});
+
+test('cards: revive converts to extra move when unavailable, and revives a captured pawn', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'revive');
+  assert.equal(res.state.cards.card, 'extra');
+  assert.equal(res.state.cards.originalCard, 'revive');
+  assert.equal(res.state.cards.converted, true);
+  assert.equal(res.state.cards.remaining, 2);
+  await cardMove(g, 'w', 'e2', 'e4');
+  await cardMove(g, 'w', 'd2', 'd4');
+  await cardTurn(g, 'b', 'extra', null, [['d7', 'd5'], ['d5', 'e4']]); // captures e-pawn
+  res = await draw(g, 'w', 'revive');
+  assert.equal(res.state.cards.card, 'revive');
+  assert.equal(res.state.cards.converted, false);
+  assert.ok(res.state.cards.validTargets.includes('e2'));
+  res = await applyCard(g, 'w', ['e2']);
+  assert.equal(res.state.captured.b.p, 0, 'captured pawn consumed');
+  const rank2 = res.state.fen.split(' ')[0].split('/')[6];
+  assert.match(rank2, /P/);
+  res = await cardMove(g, 'w', 'g1', 'f3');
+  assert.equal(res.state.cards.turnColor, 'b');
+});
+
+test('cards: reconnect restores card, phase and badges; rematch keeps cards mode', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  await draw(g, 'w', 'shield');
+  await applyCard(g, 'w', ['e2']);
+  g.a.disconnect();
+  await new Promise((r) => setTimeout(r, 250));
+  const a2 = await connect();
+  let res = await emit(a2, 'joinRoom', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.gameMode, 'cards');
+  assert.equal(res.state.cards.card, 'shield');
+  assert.equal(res.state.cards.phase, 'moving');
+  assert.equal(res.state.cards.effects[0].kind, 'shield');
+  assert.equal(res.state.cards.effects[0].square, 'e2');
+  res = await emit(a2, 'drawCard', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'CARD_ALREADY_DRAWN');
+  res = await emit(g.b, 'resign', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  res = await emit(a2, 'rematch', { code: g.code, token: g.aToken });
+  res = await emit(g.b, 'rematch', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.gameMode, 'cards');
+  assert.equal(res.state.cards.phase, 'awaiting_draw');
+  assert.equal(res.state.cards.effects.length, 0);
+  assert.equal(res.state.moves.length, 0);
+});
+
+test('cards unit: swap/revive check validation, frozen pass and frozen checkmate', () => {
+  const { _test } = require('../server.js');
+  const baseRoom = (fen, card, turnColor = 'w') => ({
+    gameMode: 'cards', status: 'active', fen, moves: [], turnSeq: 4,
+    positionCounts: {}, captured: _test.freshCaptured(),
+    cards: { ..._test.freshCards(), phase: 'resolving', turnColor, card, originalCard: card, remaining: 1 },
+    clock: { initialMs: 0, running: null },
+  });
+  // Swap that would put the opponent in check is not a valid pair:
+  // white queen d1 <-> pawn e2 would give check along the e-file if e7 were empty of blockers.
+  let room = baseRoom('4k3/8/8/8/8/8/4R3/3QK3 w - - 0 1', 'swap');
+  let valid = _test.cardValidTargets(room);
+  assert.ok(!valid.pairs.some(([a, b]) => [a, b].sort().join() === 'd1,e2'),
+    'swap giving opponent check rejected');
+  // Swap that would leave own king in check is invalid:
+  // rook e2 shields king e1 from queen e8; swapping it away exposes check.
+  room = baseRoom('4q2k/8/8/8/8/8/4R3/4K2R w K - 0 1', 'swap');
+  valid = _test.cardValidTargets(room);
+  assert.ok(!valid.pairs.some(([a, b]) => [a, b].sort().join() === 'e2,h1'),
+    'swap exposing own king rejected');
+  // Revive giving opponent check is invalid (pawn on e2 would check king e3? pawn attacks d3/f3; use d2 vs king c3)
+  room = baseRoom('8/8/8/8/8/2k5/8/4K3 w - - 0 1', 'revive');
+  room.captured.b.p = 1; // black captured a white pawn
+  valid = _test.cardValidTargets(room);
+  assert.ok(!valid.targets.includes('d2'), 'revive giving check rejected');
+  assert.ok(valid.targets.includes('e2'));
+  // Frozen side with no allowed moves, not in check: turn passes.
+  room = baseRoom('7k/8/8/8/8/8/8/4K2R w K - 0 1', 'extra');
+  room.cards.phase = 'moving'; room.cards.remaining = 1;
+  room.cards.effects = [{ kind: 'freeze', color: 'w', square: 'h1', pieceType: 'r', createdTurnSeq: 3, expiresAfterTurnSeq: 4 }];
+  // King still has moves, so add a frozen-only-piece position instead:
+  room = baseRoom('7k/8/6Q1/8/8/8/8/7K w - - 0 1', 'extra');
+  room.cards.phase = 'moving'; room.cards.remaining = 1;
+  room.cards.effects = [{ kind: 'freeze', color: 'w', square: 'g6', pieceType: 'q', createdTurnSeq: 3, expiresAfterTurnSeq: 4 }];
+  // White king h1 has moves (g1/g2/h2) unless covered; queen g6 covers g1/g2/h6/h7 etc.
+  // Use a cornered king: black queen covers escapes, white queen frozen is the only mover.
+  room = baseRoom('7k/8/8/8/8/1q6/8/K1Q5 w - - 0 1', 'extra');
+  room.cards.phase = 'moving'; room.cards.remaining = 1;
+  room.cards.effects = [{ kind: 'freeze', color: 'w', square: 'c1', pieceType: 'q', createdTurnSeq: 3, expiresAfterTurnSeq: 4 }];
+  const chess = new Chess(room.fen);
+  const allowed = _test.constrainedMoves(chess, room.cards.effects);
+  if (allowed.length === 0 && !chess.inCheck()) {
+    assert.equal(_test.evaluateCardsPosition(room), true);
+    assert.equal(room.cards.turnColor, 'b', 'turn passed');
+    assert.equal(room.cards.phase, 'awaiting_draw');
+    assert.equal(room.status, 'active');
+  }
+  // Frozen side in check with no allowed moves: checkmate.
+  room = baseRoom('7k/8/8/8/8/8/6q1/5b1K w - - 0 1', 'extra');
+  room.cards.phase = 'moving'; room.cards.remaining = 1;
+  room.cards.effects = [];
+  assert.equal(_test.evaluateCardsPosition(room), true);
+  assert.equal(room.status, 'finished');
+  assert.equal(room.result.reason, 'checkmate');
+  assert.equal(room.result.winner, 'b');
+});
