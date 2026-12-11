@@ -1,33 +1,33 @@
 <!DOCTYPE html>
-<html lang="pt" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Xadrez dos Reis</title>
-<meta name="description" content="Plataforma de xadrez premium: jogue contra o computador ou com um amigo por link de convite.">
+<title>شطرنج الملوك</title>
+<meta name="description" content="منصة شطرنج فاخرة: العب ضد الكمبيوتر أو مع صديق برابط دعوة، بالوضع الكلاسيكي أو بالنرد.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90' fill='%23c9a45c'%3E%E2%99%9E%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 <header class="topbar">
-  <button class="brand" id="brandBtn" aria-label="Início">
+  <button class="brand" id="brandBtn" aria-label="الرئيسية">
     <span class="brand-mark">♞</span>
-    <span class="brand-text"><strong data-i18n="appName">Xadrez dos Reis</strong><small data-i18n="appTag">Plataforma de xadrez online</small></span>
+    <span class="brand-text"><strong data-i18n="appName">شطرنج الملوك</strong><small data-i18n="appTag">منصة شطرنج أونلاين</small></span>
   </button>
   <div class="top-actions">
     <span id="connStatus" class="conn hidden"><span class="dot"></span><span id="connText"></span></span>
-    <button id="langBtn" class="chip-btn">Español (Argentina)</button>
+    <button id="langBtn" class="chip-btn">English</button>
     <div class="menu-wrap">
-      <button id="menuBtn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Menu">⋯</button>
+      <button id="menuBtn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="القائمة">⋯</button>
       <div id="menu" class="menu hidden" role="menu">
-        <button data-menu="welcome" data-i18n="welcome">Bem-vindo</button>
-        <button data-menu="settings" data-i18n="settings">Configurações</button>
-        <button data-menu="rules" data-i18n="rules">Regras do xadrez</button>
-        <button data-menu="how" data-i18n="howTo">Como jogar</button>
-        <button data-menu="support" data-i18n="support">Suporte</button>
+        <button data-menu="welcome" data-i18n="welcome">مرحباً بك</button>
+        <button data-menu="settings" data-i18n="settings">الإعدادات</button>
+        <button data-menu="rules" data-i18n="rules">قوانين الشطرنج</button>
+        <button data-menu="how" data-i18n="howTo">طريقة اللعب</button>
+        <button data-menu="support" data-i18n="support">الدعم</button>
       </div>
     </div>
   </div>
@@ -38,83 +38,111 @@
   <section id="view-home" class="view">
     <div class="hero">
       <div class="hero-pieces" aria-hidden="true"><span>♜</span><span class="gold">♞</span><span>♝</span><span class="gold">♛</span><span>♚</span></div>
-      <h1 data-i18n="heroTitle">O jogo dos reis, como ele merece</h1>
-      <p data-i18n="heroSub">Jogue contra um motor de xadrez de verdade ou crie uma sala privada e convide um amigo com um único link — sem cadastro.</p>
+      <h1 data-i18n="heroTitle">لعبة الملوك، بتجربة تليق بها</h1>
+      <p data-i18n="heroSub">العب ضد محرك شطرنج حقيقي، أو أنشئ غرفة خاصة وادعُ صديقك برابط واحد — دون تسجيل.</p>
     </div>
     <div class="mode-grid">
       <button class="mode-card" id="modeComputer">
         <span class="mode-icon">♟</span>
-        <strong data-i18n="vsComputer">Jogar contra o computador</strong>
-        <small data-i18n="vsComputerSub">Quatro níveis reais de força com o motor Stockfish</small>
+        <strong data-i18n="vsComputer">العب ضد الكمبيوتر</strong>
+        <small data-i18n="vsComputerSub">أربعة مستويات قوة حقيقية بمحرك Stockfish</small>
       </button>
       <button class="mode-card" id="modeFriend">
         <span class="mode-icon gold">♞</span>
-        <strong data-i18n="vsFriend">Jogar com um amigo</strong>
-        <small data-i18n="vsFriendSub">Sala privada, link de convite e sincronização ao vivo</small>
+        <strong data-i18n="vsFriend">العب مع صديق</strong>
+        <small data-i18n="vsFriendSub">غرفة خاصة ورابط دعوة ومزامنة مباشرة</small>
       </button>
     </div>
   </section>
 
   <!-- COMPUTER SETUP -->
   <section id="view-computer" class="view hidden">
-    <button class="back-btn" data-back data-i18n="back">← Voltar</button>
-    <h2 data-i18n="chooseLevel">Escolha o nível do computador</h2>
+    <button class="back-btn" data-back data-i18n="back">→ رجوع</button>
+    <h2 data-i18n="vsComputer">العب ضد الكمبيوتر</h2>
+    <h3 data-i18n="chooseMode">اختر وضع اللعب</h3>
+    <div class="game-mode-grid" id="computerModeSeg" role="radiogroup">
+      <button class="game-mode-card active" data-gamemode="classic">
+        <span class="game-mode-icon">♟</span>
+        <strong data-i18n="classicMode">كلاسيكي</strong>
+        <small data-i18n="classicModeSub">شطرنج تقليدي: حركة واحدة في كل دور.</small>
+      </button>
+      <button class="game-mode-card" data-gamemode="dice">
+        <span class="game-mode-icon">🎲</span>
+        <strong data-i18n="diceMode">بالنرد</strong>
+        <small data-i18n="diceModeSub">ارمِ النرد في دورك والعب عدد الحركات الذي يظهر لك ورا بعضها. الكش ينهي الدور فوراً.</small>
+      </button>
+    </div>
+    <h3 data-i18n="chooseLevel">اختر مستوى الكمبيوتر</h3>
     <div class="level-grid" id="levelGrid">
-      <button class="level-card" data-level="beginner"><strong data-i18n="beginner">Iniciante</strong><small>~800–1000 Elo</small></button>
-      <button class="level-card" data-level="intermediate"><strong data-i18n="intermediate">Intermediário</strong><small>~1200–1500 Elo</small></button>
-      <button class="level-card" data-level="advanced"><strong data-i18n="advanced">Avançado</strong><small>~1700–2000 Elo</small></button>
-      <button class="level-card" data-level="expert"><strong data-i18n="expert">Especialista</strong><small data-i18n="expertSub">Configuração prática mais forte</small></button>
+      <button class="level-card" data-level="beginner"><strong data-i18n="beginner">مبتدئ</strong><small>~800–1000 Elo</small></button>
+      <button class="level-card" data-level="intermediate"><strong data-i18n="intermediate">متوسط</strong><small>~1200–1500 Elo</small></button>
+      <button class="level-card" data-level="advanced"><strong data-i18n="advanced">متقدم</strong><small>~1700–2000 Elo</small></button>
+      <button class="level-card" data-level="expert"><strong data-i18n="expert">خبير</strong><small data-i18n="expertSub">أقوى إعداد عملي</small></button>
     </div>
-    <h3 data-i18n="yourColor">Sua cor</h3>
+    <h3 data-i18n="yourColor">لونك</h3>
     <div class="seg" id="sideSeg">
-      <button data-side="w" class="active" data-i18n="white">Brancas ♔</button>
-      <button data-side="random" data-i18n="random">Aleatória</button>
-      <button data-side="b" data-i18n="black">Pretas ♚</button>
+      <button data-side="w" class="active" data-i18n="white">الأبيض ♔</button>
+      <button data-side="random" data-i18n="random">عشوائي</button>
+      <button data-side="b" data-i18n="black">الأسود ♚</button>
     </div>
-    <button class="primary-btn" id="startComputer" data-i18n="startGame">Começar a partida</button>
+    <button class="primary-btn" id="startComputer" data-i18n="startGame">ابدأ المباراة</button>
   </section>
 
   <!-- FRIEND SETUP -->
   <section id="view-friend" class="view hidden">
-    <button class="back-btn" data-back data-i18n="back">← Voltar</button>
-    <h2 data-i18n="vsFriend">Jogar com um amigo</h2>
+    <button class="back-btn" data-back data-i18n="back">→ رجوع</button>
+    <h2 data-i18n="vsFriend">العب مع صديق</h2>
     <div class="friend-grid">
       <div class="panel-card">
-        <h3 data-i18n="createRoom">Criar sala</h3>
-        <label data-i18n="timeControl">Tempo por jogador</label>
+        <h3 data-i18n="createRoom">إنشاء غرفة</h3>
+        <label data-i18n="chooseMode">اختر وضع اللعب</label>
+        <div class="game-mode-grid compact" id="friendModeSeg" role="radiogroup">
+          <button class="game-mode-card active" data-gamemode="classic">
+            <span class="game-mode-icon">♟</span>
+            <strong data-i18n="classicMode">كلاسيكي</strong>
+            <small data-i18n="classicModeSub">شطرنج تقليدي: حركة واحدة في كل دور.</small>
+          </button>
+          <button class="game-mode-card" data-gamemode="dice">
+            <span class="game-mode-icon">🎲</span>
+            <strong data-i18n="diceMode">بالنرد</strong>
+            <small data-i18n="diceModeSub">ارمِ النرد في دورك والعب عدد الحركات الذي يظهر لك ورا بعضها. الكش ينهي الدور فوراً.</small>
+          </button>
+        </div>
+        <label data-i18n="timeControl">الوقت لكل لاعب</label>
         <div class="seg wrap" id="clockSeg">
-          <button data-clock="0" class="active" data-i18n="unlimited">Sem limite</button>
-          <button data-clock="600">10 <span data-i18n="min">min</span></button>
-          <button data-clock="300">5 <span data-i18n="min">min</span></button>
-          <button data-clock="180">3 <span data-i18n="min">min</span></button>
-          <button data-clock="60">1 <span data-i18n="minute">min</span></button>
+          <button data-clock="0" class="active" data-i18n="unlimited">بدون حد</button>
+          <button data-clock="600">10 <span data-i18n="min">دقائق</span></button>
+          <button data-clock="300">5 <span data-i18n="min">دقائق</span></button>
+          <button data-clock="180">3 <span data-i18n="min">دقائق</span></button>
+          <button data-clock="60">1 <span data-i18n="minute">دقيقة</span></button>
         </div>
-        <label data-i18n="yourColor">Sua cor</label>
+        <label data-i18n="yourColor">لونك</label>
         <div class="seg" id="friendSideSeg">
-          <button data-side="w" class="active" data-i18n="white">Brancas ♔</button>
-          <button data-side="random" data-i18n="random">Aleatória</button>
-          <button data-side="b" data-i18n="black">Pretas ♚</button>
+          <button data-side="w" class="active" data-i18n="white">الأبيض ♔</button>
+          <button data-side="random" data-i18n="random">عشوائي</button>
+          <button data-side="b" data-i18n="black">الأسود ♚</button>
         </div>
-        <label data-i18n="nicknameOpt">Apelido (opcional)</label>
+        <label data-i18n="nicknameOpt">الاسم المستعار (اختياري)</label>
         <input id="nicknameInput" maxlength="24" autocomplete="off">
         <div class="ai-optin">
           <label class="switch"><input type="checkbox" id="aiOptInCreate"><span></span></label>
-          <span><strong data-i18n="aiEnable">Ativar IA no jogo</strong>
-          <small data-i18n="aiEnableSub">Você ganha um botão no tabuleiro para alternar entre jogar você ou deixar a IA jogar por você. Seu adversário vê quando a IA está ativa.</small></span>
+          <span><strong data-i18n="aiEnable">تفعيل الذكاء الاصطناعي داخل اللعبة</strong>
+          <small data-i18n="aiEnableSub">تحصل على زر داخل الرقعة للتبديل بين أن تلعب أنت أو يلعب الذكاء مكانك. خصمك يرى دائماً متى يكون الذكاء شغالاً.</small></span>
         </div>
-        <button class="primary-btn" id="createRoomBtn" data-i18n="createRoom">Criar sala</button>
+        <button class="primary-btn" id="createRoomBtn" data-i18n="createRoom">إنشاء غرفة</button>
       </div>
       <div class="panel-card">
-        <h3 data-i18n="joinRoom">Entrar numa sala</h3>
-        <label data-i18n="roomCode">Código da sala</label>
+        <h3 data-i18n="joinRoom">الدخول إلى غرفة</h3>
+        <p class="hint" data-i18n="joinModeHint">وضع اللعب (كلاسيكي أو بالنرد) يحدده منشئ الغرفة، وستدخل الغرفة بنفس وضعها مباشرة.</p>
+        <label data-i18n="roomCode">كود الغرفة</label>
         <input id="joinCodeInput" maxlength="8" autocomplete="off" autocapitalize="characters" dir="ltr" class="code-input" placeholder="ABCD2345">
         <div class="ai-optin">
           <label class="switch"><input type="checkbox" id="aiOptInJoin"><span></span></label>
-          <span><strong data-i18n="aiEnable">Ativar IA no jogo</strong>
-          <small data-i18n="aiEnableSub">Você ganha um botão no tabuleiro para alternar entre jogar você ou deixar a IA jogar por você. Seu adversário vê quando a IA está ativa.</small></span>
+          <span><strong data-i18n="aiEnable">تفعيل الذكاء الاصطناعي داخل اللعبة</strong>
+          <small data-i18n="aiEnableSub">تحصل على زر داخل الرقعة للتبديل بين أن تلعب أنت أو يلعب الذكاء مكانك. خصمك يرى دائماً متى يكون الذكاء شغالاً.</small></span>
         </div>
-        <button class="primary-btn" id="joinRoomBtn" data-i18n="joinRoom">Entrar numa sala</button>
-        <p class="hint" data-i18n="joinHint">Ou abra diretamente o link de convite que seu amigo enviou.</p>
+        <button class="primary-btn" id="joinRoomBtn" data-i18n="joinRoom">الدخول إلى غرفة</button>
+        <p class="hint" data-i18n="joinHint">أو افتح رابط الدعوة الذي أرسله صديقك مباشرة.</p>
       </div>
     </div>
   </section>
@@ -123,45 +151,57 @@
   <section id="view-game" class="view hidden">
     <div class="game-layout">
       <div class="board-col">
-        <div class="player-bar" id="topBar"></div>
+        <div class="board-top-row">
+          <div class="player-bar" id="topBar"></div>
+          <div id="dicePanel" class="dice-panel hidden">
+            <button id="diceBtn" class="dice-btn" aria-label="النرد">
+              <span id="diceFace" class="dice-face"></span>
+            </button>
+            <div class="dice-info">
+              <strong id="diceTitle"></strong>
+              <small id="diceStatus"></small>
+            </div>
+          </div>
+        </div>
         <div class="board-wrap">
-          <div id="board" class="board" role="grid" aria-label="Tabuleiro de xadrez"></div>
+          <div id="board" class="board" role="grid" aria-label="رقعة الشطرنج"></div>
           <div id="boardOverlay" class="board-overlay hidden"></div>
         </div>
         <div class="player-bar" id="bottomBar"></div>
       </div>
       <aside class="side-panel">
+        <div id="modeBadge" class="mode-badge hidden"></div>
         <div id="statusBox" class="status-box"></div>
         <div id="inviteBox" class="invite-box hidden">
-          <label data-i18n="inviteLink">Link de convite</label>
-          <div class="copy-row"><input id="inviteInput" readonly dir="ltr"><button id="copyInviteBtn" data-i18n="copy">Copiar</button></div>
-          <label data-i18n="roomCode">Código da sala</label>
-          <div class="copy-row"><input id="codeInput" readonly dir="ltr"><button id="copyCodeBtn" data-i18n="copy">Copiar</button></div>
+          <label data-i18n="inviteLink">رابط الدعوة</label>
+          <div class="copy-row"><input id="inviteInput" readonly dir="ltr"><button id="copyInviteBtn" data-i18n="copy">نسخ</button></div>
+          <label data-i18n="roomCode">كود الغرفة</label>
+          <div class="copy-row"><input id="codeInput" readonly dir="ltr"><button id="copyCodeBtn" data-i18n="copy">نسخ</button></div>
         </div>
         <div id="offerBox" class="offer-box hidden"></div>
         <div id="aiBox" class="ai-box hidden"></div>
         <div class="controls" id="controls"></div>
         <div id="analysisBox" class="analysis-box hidden"></div>
-        <h3 class="moves-title" data-i18n="moves">Lances</h3>
+        <h3 class="moves-title" data-i18n="moves">الحركات</h3>
         <ol id="moveList" class="move-list"></ol>
         <details class="fen-details">
           <summary>FEN / PGN</summary>
           <label>FEN</label>
-          <div class="copy-row"><input id="fenInput" readonly dir="ltr"><button id="copyFenBtn" data-i18n="copy">Copiar</button></div>
+          <div class="copy-row"><input id="fenInput" readonly dir="ltr"><button id="copyFenBtn" data-i18n="copy">نسخ</button></div>
           <label>PGN</label>
-          <div class="copy-row"><textarea id="pgnInput" readonly dir="ltr" rows="3"></textarea><button id="copyPgnBtn" data-i18n="copy">Copiar</button></div>
+          <div class="copy-row"><textarea id="pgnInput" readonly dir="ltr" rows="3"></textarea><button id="copyPgnBtn" data-i18n="copy">نسخ</button></div>
         </details>
       </aside>
     </div>
   </section>
 </main>
 
-<footer class="footer"><span data-i18n="footer">Xadrez dos Reis — motor Stockfish de código aberto (GPL-3.0)</span></footer>
+<footer class="footer"><span data-i18n="footer">شطرنج الملوك — محرك Stockfish مفتوح المصدر (GPL-3.0)</span></footer>
 
 <!-- MODAL -->
 <div id="modalBackdrop" class="modal-backdrop hidden">
   <div class="modal" role="dialog" aria-modal="true">
-    <button class="modal-close" id="modalClose" aria-label="Fechar">✕</button>
+    <button class="modal-close" id="modalClose" aria-label="إغلاق">✕</button>
     <h2 id="modalTitle"></h2>
     <div id="modalBody"></div>
   </div>
@@ -170,7 +210,7 @@
 <!-- PROMOTION -->
 <div id="promoBackdrop" class="modal-backdrop hidden">
   <div class="modal promo-modal" role="dialog" aria-modal="true">
-    <h2 data-i18n="promoteTo">Promover o peão a</h2>
+    <h2 data-i18n="promoteTo">رقِّ البيدق إلى</h2>
     <div class="promo-grid" id="promoGrid"></div>
   </div>
 </div>

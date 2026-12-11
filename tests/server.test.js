@@ -33,10 +33,10 @@ function waitState(socket, predicate, timeout = 4000) {
 }
 async function makeGame(opts = {}) {
   const a = await connect();
-  const created = await emit(a, 'createRoom', { color: 'w', timeControl: opts.timeControl || 0, nickname: 'Alice', aiOptIn: !!opts.aiOptInA, aiLevel: opts.aiLevelA });
+  const created = await emit(a, 'createRoom', { color: 'w', timeControl: opts.timeControl || 0, nickname: 'Alice', aiOptIn: !!opts.aiOptInA, aiLevel: opts.aiLevelA, gameMode: opts.gameMode });
   assert.equal(created.ok, true);
   const b = await connect();
-  const joined = await emit(b, 'joinRoom', { code: created.code, nickname: 'Bob', aiOptIn: !!opts.aiOptInB, aiLevel: opts.aiLevelB });
+  const joined = await emit(b, 'joinRoom', { code: created.code, nickname: 'Bob', aiOptIn: !!opts.aiOptInB, aiLevel: opts.aiLevelB, gameMode: opts.joinerGameMode });
   assert.equal(joined.ok, true);
   return { a, b, code: created.code, aToken: created.token, bToken: joined.token, created, joined };
 }
@@ -82,16 +82,18 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
     assert.ok((await r.text()).length > 100, p + ' has content');
   }
   const indexHtml = await (await fetch(BASE + '/')).text();
-  assert.match(indexHtml, /<html lang="pt" dir="ltr">/);
-  assert.match(indexHtml, /Xadrez dos Reis/);
-  assert.match(indexHtml, /Ativar IA no jogo/);
-  assert.ok(!/[\u0600-\u06FF]/.test(indexHtml), 'no Arabic UI text');
+  assert.match(indexHtml, /<html lang="ar" dir="rtl">/);
+  assert.match(indexHtml, /شطرنج الملوك/);
+  assert.match(indexHtml, /تفعيل الذكاء الاصطناعي داخل اللعبة/);
+  assert.match(indexHtml, /data-gamemode="classic"/);
+  assert.match(indexHtml, /data-gamemode="dice"/);
+  assert.match(indexHtml, /id="dicePanel"/);
   const appJs = await (await fetch(BASE + '/app.js')).text();
-  assert.match(appJs, /Português/);
-  assert.match(appJs, /Español \(Argentina\)/);
-  assert.match(appJs, /Activar IA en la partida/);
-  assert.ok(!/[\u0600-\u06FF]/.test(appJs), 'no Arabic strings in client');
-  assert.ok(!/data-set-lang="(ar|en)"/.test(appJs), 'only pt/es language options');
+  assert.match(appJs, /العربية/);
+  assert.match(appJs, /English/);
+  assert.match(appJs, /بالنرد/);
+  assert.ok(!/Português|Español|Xadrez|Ajedrez/.test(appJs + indexHtml), 'no Portuguese/Spanish UI strings');
+  assert.ok(!/data-set-lang="(pt|es)"/.test(appJs), 'only ar/en language options');
   const health = await (await fetch(BASE + '/healthz')).json();
   assert.equal(health.ok, true);
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
@@ -335,4 +337,183 @@ test('AI state persists across disconnect/reconnect', async () => {
   await new Promise((r) => setTimeout(r, 300));
   const raw = fs.readFileSync(dataFile, 'utf8');
   assert.ok(raw.includes('"aiActive":true'), 'AI state persisted');
+});
+
+/* ---------------- dice mode ---------------- */
+async function roll(game, who, testValue) {
+  const res = await emit(who === 'w' ? game.a : game.b, 'rollDice', {
+    code: game.code, token: who === 'w' ? game.aToken : game.bToken, testValue,
+  });
+  assert.equal(res.ok, true, `roll rejected: ${JSON.stringify(res)}`);
+  assert.equal(res.value, testValue);
+  return res;
+}
+async function diceMove(game, who, from, to, promotion) {
+  const res = await emit(who === 'w' ? game.a : game.b, 'move', {
+    code: game.code, token: who === 'w' ? game.aToken : game.bToken,
+    from, to, promotion, clientMoveId: 'dice-' + (++moveSeq),
+  });
+  assert.equal(res.ok, true, `dice move ${from}-${to} rejected: ${JSON.stringify(res)}`);
+  return res;
+}
+
+test('dice room: mode fixed by creator, joiner enters dice room and cannot change it', async () => {
+  const g = await makeGame({ gameMode: 'dice', joinerGameMode: 'classic' });
+  assert.equal(g.created.state.gameMode, 'dice');
+  assert.equal(g.joined.state.gameMode, 'dice');
+  assert.equal(g.joined.state.dice.phase, 'awaiting_roll');
+  assert.equal(g.joined.state.dice.turnColor, 'w');
+  assert.equal(g.joined.state.turn, 'w');
+  // classic is the default when no mode is chosen
+  const c = await makeGame();
+  assert.equal(c.created.state.gameMode, 'classic');
+  assert.equal(c.created.state.dice, null);
+  // rolling in a classic room is rejected
+  const res = await emit(c.a, 'rollDice', { code: c.code, token: c.aToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_DICE_MODE');
+});
+
+test('dice: pre-roll move, wrong-player roll and re-roll rejected; remaining decrements; turn passes after N', async () => {
+  const g = await makeGame({ gameMode: 'dice' });
+  let res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e4', clientMoveId: 'pre-roll' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'DICE_NOT_ROLLED');
+  res = await emit(g.b, 'rollDice', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_YOUR_TURN');
+  const blackSeesRoll = waitState(g.b, (st) => st.dice && st.dice.phase === 'moving' && st.dice.value === 3);
+  res = await roll(g, 'w', 3);
+  assert.equal(res.state.dice.remaining, 3);
+  assert.equal((await blackSeesRoll).dice.remaining, 3);
+  res = await emit(g.a, 'rollDice', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'DICE_ALREADY_ROLLED');
+  // out-of-turn sub-move rejected
+  res = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'e7', to: 'e5', clientMoveId: 'oot-dice' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_YOUR_TURN');
+  // illegal sub-move rejected, remaining unchanged
+  res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e5', clientMoveId: 'ill-dice' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ILLEGAL_MOVE');
+  res = await diceMove(g, 'w', 'e2', 'e4');
+  assert.equal(res.state.dice.remaining, 2);
+  assert.equal(res.state.turn, 'w');
+  res = await diceMove(g, 'w', 'd2', 'd4');
+  assert.equal(res.state.dice.remaining, 1);
+  res = await diceMove(g, 'w', 'g1', 'f3');
+  assert.equal(res.state.dice.phase, 'awaiting_roll');
+  assert.equal(res.state.dice.turnColor, 'b');
+  assert.equal(res.state.turn, 'b');
+  assert.equal(res.state.moves.length, 3);
+  assert.match(res.state.pgn, /\{dice 3\}/);
+  // real (unforced) roll is always 1..6
+  res = await emit(g.b, 'rollDice', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  assert.ok(res.value >= 1 && res.value <= 6);
+  assert.equal(res.state.dice.remaining, res.value);
+});
+
+test('dice: giving check ends the turn immediately, remaining moves forfeited', async () => {
+  const g = await makeGame({ gameMode: 'dice' });
+  await roll(g, 'w', 1);
+  await diceMove(g, 'w', 'f2', 'f3');
+  await roll(g, 'b', 6);
+  let res = await diceMove(g, 'b', 'e7', 'e5');
+  assert.equal(res.state.dice.remaining, 5);
+  assert.equal(res.state.turn, 'b');
+  res = await diceMove(g, 'b', 'd8', 'h4'); // Qh4+ check
+  assert.equal(res.state.inCheck, true);
+  assert.equal(res.state.dice.phase, 'awaiting_roll');
+  assert.equal(res.state.dice.turnColor, 'w');
+  assert.equal(res.state.turn, 'w');
+  assert.equal(res.state.status, 'active');
+});
+
+test('dice: checkmate inside a sequence ends the game immediately', async () => {
+  const g = await makeGame({ gameMode: 'dice' });
+  await roll(g, 'w', 6);
+  await diceMove(g, 'w', 'e2', 'e4');
+  await diceMove(g, 'w', 'f1', 'c4');
+  await diceMove(g, 'w', 'd1', 'h5');
+  const res = await diceMove(g, 'w', 'h5', 'f7'); // Qxf7#
+  assert.equal(res.state.status, 'finished');
+  assert.equal(res.state.result.winner, 'w');
+  assert.equal(res.state.result.reason, 'checkmate');
+});
+
+test('dice: castling inside a sequence', async () => {
+  const g = await makeGame({ gameMode: 'dice' });
+  await roll(g, 'w', 4);
+  await diceMove(g, 'w', 'e2', 'e4');
+  await diceMove(g, 'w', 'g1', 'f3');
+  await diceMove(g, 'w', 'f1', 'c4');
+  const res = await diceMove(g, 'w', 'e1', 'g1');
+  assert.equal(res.state.moves.at(-1).san, 'O-O');
+  assert.equal(res.state.dice.turnColor, 'b');
+});
+
+test('dice: en passant only as first sub-move after a double push', async () => {
+  // positive: en passant as the first sub-move works
+  const g = await makeGame({ gameMode: 'dice' });
+  await roll(g, 'w', 1); await diceMove(g, 'w', 'e2', 'e4');
+  await roll(g, 'b', 1); await diceMove(g, 'b', 'a7', 'a6');
+  await roll(g, 'w', 1); await diceMove(g, 'w', 'e4', 'e5');
+  await roll(g, 'b', 1); await diceMove(g, 'b', 'd7', 'd5');
+  await roll(g, 'w', 2);
+  let res = await diceMove(g, 'w', 'e5', 'd6');
+  assert.equal(res.state.moves.at(-1).san, 'exd6');
+  res = await diceMove(g, 'w', 'g1', 'f3');
+  assert.equal(res.state.dice.turnColor, 'b');
+
+  // negative: after any other first sub-move, en passant has expired
+  const h = await makeGame({ gameMode: 'dice' });
+  await roll(h, 'w', 1); await diceMove(h, 'w', 'e2', 'e4');
+  await roll(h, 'b', 1); await diceMove(h, 'b', 'a7', 'a6');
+  await roll(h, 'w', 1); await diceMove(h, 'w', 'e4', 'e5');
+  await roll(h, 'b', 1); await diceMove(h, 'b', 'd7', 'd5');
+  await roll(h, 'w', 2);
+  await diceMove(h, 'w', 'g1', 'f3');
+  res = await emit(h.a, 'move', { code: h.code, token: h.aToken, from: 'e5', to: 'd6', clientMoveId: 'ep-late' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ILLEGAL_MOVE');
+});
+
+test('dice: promotion inside a sequence', async () => {
+  const g = await makeGame({ gameMode: 'dice' });
+  const singles = [
+    ['w', 'a2', 'a4'], ['b', 'b7', 'b5'], ['w', 'a4', 'b5'], ['b', 'a7', 'a6'],
+    ['w', 'b5', 'a6'], ['b', 'b8', 'c6'], ['w', 'a6', 'a7'], ['b', 'a8', 'b8'],
+  ];
+  for (const [who, from, to] of singles) { await roll(g, who, 1); await diceMove(g, who, from, to); }
+  await roll(g, 'w', 2);
+  let res = await diceMove(g, 'w', 'a7', 'b8', 'q');
+  assert.match(res.state.moves.at(-1).san, /axb8=Q/);
+  assert.equal(res.state.dice.remaining, 1);
+  res = await diceMove(g, 'w', 'b8', 'b7');
+  assert.equal(res.state.dice.turnColor, 'b');
+});
+
+test('dice: reconnect restores roll value and remaining moves; rematch keeps dice mode', async () => {
+  const g = await makeGame({ gameMode: 'dice' });
+  await roll(g, 'w', 5);
+  await diceMove(g, 'w', 'e2', 'e4');
+  await diceMove(g, 'w', 'd2', 'd4');
+  g.a.disconnect();
+  await new Promise((r) => setTimeout(r, 250));
+  const a2 = await connect();
+  let res = await emit(a2, 'joinRoom', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.gameMode, 'dice');
+  assert.equal(res.state.dice.value, 5);
+  assert.equal(res.state.dice.remaining, 3);
+  assert.equal(res.state.dice.phase, 'moving');
+  assert.equal(res.state.moves.length, 2);
+  // cannot re-roll after reconnect
+  res = await emit(a2, 'rollDice', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, false); assert.equal(res.error, 'DICE_ALREADY_ROLLED');
+  // resign + rematch keeps dice mode and resets dice state
+  res = await emit(g.b, 'resign', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  res = await emit(a2, 'rematch', { code: g.code, token: g.aToken });
+  res = await emit(g.b, 'rematch', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.gameMode, 'dice');
+  assert.equal(res.state.dice.phase, 'awaiting_roll');
+  assert.equal(res.state.dice.turnColor, 'w');
+  assert.equal(res.state.moves.length, 0);
 });
