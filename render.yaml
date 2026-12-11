@@ -1,0 +1,24 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Deploy: Render Dashboard -> New -> Blueprint -> connect this repo.
+# Note: Render's free PostgreSQL expires after 30 days; upgrade the
+# database plan for a permanent deployment.
+services:
+  - type: web
+    name: chess-platform
+    env: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: chess-platform-db
+          property: connectionString
+databases:
+  - name: chess-platform-db
+    plan: free
+    databaseName: chess
+    user: chess

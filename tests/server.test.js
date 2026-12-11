@@ -1,0 +1,261 @@
+'use strict';
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { io } = require('socket.io-client');
+const { Chess } = require('chess.js');
+
+const PORT = 34571;
+const BASE = `http://127.0.0.1:${PORT}`;
+let proc, dataFile;
+const clients = [];
+
+function connect() {
+  const s = io(BASE, { transports: ['websocket'], reconnection: false });
+  clients.push(s);
+  return new Promise((resolve, reject) => {
+    s.on('connect', () => resolve(s));
+    s.on('connect_error', reject);
+  });
+}
+function emit(socket, event, payload) {
+  return new Promise((resolve) => socket.emit(event, payload, resolve));
+}
+function waitState(socket, predicate, timeout = 4000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { socket.off('state', on); reject(new Error('state timeout')); }, timeout);
+    const on = (state) => { if (predicate(state)) { clearTimeout(timer); socket.off('state', on); resolve(state); } };
+    socket.on('state', on);
+  });
+}
+async function makeGame(opts = {}) {
+  const a = await connect();
+  const created = await emit(a, 'createRoom', { color: 'w', timeControl: opts.timeControl || 0, nickname: 'Alice' });
+  assert.equal(created.ok, true);
+  const b = await connect();
+  const joined = await emit(b, 'joinRoom', { code: created.code, nickname: 'Bob' });
+  assert.equal(joined.ok, true);
+  return { a, b, code: created.code, aToken: created.token, bToken: joined.token, created, joined };
+}
+let moveSeq = 0;
+async function play(game, moves) {
+  // moves: [from,to,promotion?][] alternating starting with whoever's turn (white first in a fresh game)
+  let last;
+  for (let i = 0; i < moves.length; i++) {
+    const white = i % 2 === 0;
+    const [from, to, promotion] = moves[i];
+    last = await emit(white ? game.a : game.b, 'move', {
+      code: game.code, token: white ? game.aToken : game.bToken,
+      from, to, promotion, clientMoveId: 'test-' + (++moveSeq),
+    });
+    assert.equal(last.ok, true, `move ${from}-${to} rejected: ${JSON.stringify(last)}`);
+  }
+  return last;
+}
+
+before(async () => {
+  dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chess-test-')), 'rooms.json');
+  proc = spawn(process.execPath, ['server.js'], {
+    cwd: path.join(__dirname, '..'),
+    env: { ...process.env, PORT: String(PORT), NODE_ENV: 'test', DATA_FILE: dataFile, DATABASE_URL: '' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  proc.stderr.on('data', (d) => process.stderr.write('[server] ' + d));
+  for (let i = 0; i < 50; i++) {
+    try { const r = await fetch(BASE + '/healthz'); if (r.ok) return; } catch {}
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error('server did not start');
+});
+after(() => {
+  for (const c of clients) c.disconnect();
+  if (proc) proc.kill();
+});
+
+test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
+  for (const p of ['/', '/room/ABCD2345', '/app.js', '/styles.css', '/vendor/chess.js', '/vendor/stockfish.wasm.js']) {
+    const r = await fetch(BASE + p);
+    assert.equal(r.status, 200, p);
+    assert.ok((await r.text()).length > 100, p + ' has content');
+  }
+  const health = await (await fetch(BASE + '/healthz')).json();
+  assert.equal(health.ok, true);
+  const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
+  assert.equal(wasm.status, 200);
+  assert.ok((await wasm.arrayBuffer()).byteLength > 100000);
+});
+
+test('create + join by code assigns opposite seats and activates', async () => {
+  const { created, joined } = await makeGame();
+  assert.equal(created.color, 'w');
+  assert.equal(joined.color, 'b');
+  assert.equal(joined.state.status, 'active');
+  assert.equal(joined.state.seats.w.nickname, 'Alice');
+  assert.equal(joined.state.seats.b.nickname, 'Bob');
+  assert.match(created.code, /^[A-Z0-9]{8}$/);
+});
+
+test('moves sync to both players; illegal, out-of-turn and duplicate rejected', async () => {
+  const g = await makeGame();
+  // out of turn: black first
+  let res = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'e7', to: 'e5', clientMoveId: 'oot-1' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_YOUR_TURN');
+  // illegal: white pawn three squares
+  res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e5', clientMoveId: 'ill-1' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ILLEGAL_MOVE');
+  // legal white move, black must receive it
+  const blackSees = waitState(g.b, (s) => s.moves.length === 1);
+  res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e4', clientMoveId: 'dup-1' });
+  assert.equal(res.ok, true);
+  const seen = await blackSees;
+  assert.equal(seen.moves[0].san, 'e4');
+  assert.equal(seen.turn, 'b');
+  // duplicate submission is idempotent, does not apply twice
+  res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e4', clientMoveId: 'dup-1' });
+  assert.equal(res.ok, true); assert.equal(res.duplicate, true);
+  assert.equal(res.state.moves.length, 1);
+  // black replies, white sees it; boards converge
+  const whiteSees = waitState(g.a, (s) => s.moves.length === 2);
+  res = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'e7', to: 'e5', clientMoveId: 'blk-1' });
+  assert.equal(res.ok, true);
+  const seenW = await whiteSees;
+  assert.equal(seenW.fen, res.state.fen);
+  assert.equal(seenW.moves[1].san, 'e5');
+});
+
+test('third player and invalid code are rejected', async () => {
+  const g = await makeGame();
+  const c = await connect();
+  let res = await emit(c, 'joinRoom', { code: g.code });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ROOM_FULL');
+  res = await emit(c, 'joinRoom', { code: 'ZZZZZZZZ' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ROOM_NOT_FOUND');
+  res = await emit(c, 'joinRoom', { code: 'nope' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'ROOM_NOT_FOUND');
+});
+
+test('disconnect + reconnect with recovery token restores seat and position', async () => {
+  const g = await makeGame();
+  await play(g, [['e2', 'e4'], ['c7', 'c5'], ['g1', 'f3']]);
+  const oppSeesOffline = waitState(g.b, (s) => s.seats.w.connected === false);
+  g.a.disconnect();
+  await oppSeesOffline;
+  const a2 = await connect();
+  const res = await emit(a2, 'joinRoom', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.color, 'w');
+  assert.equal(res.state.moves.length, 3);
+  assert.equal(res.state.turn, 'b');
+  assert.equal(res.state.status, 'active');
+  // game continues normally after recovery
+  const mv = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'd7', to: 'd6', clientMoveId: 'rec-1' });
+  assert.equal(mv.ok, true);
+});
+
+test('checkmate through the server (Fool\'s mate)', async () => {
+  const g = await makeGame();
+  const last = await play(g, [['f2', 'f3'], ['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]);
+  assert.equal(last.state.status, 'finished');
+  assert.equal(last.state.result.winner, 'b');
+  assert.equal(last.state.result.reason, 'checkmate');
+});
+
+test('castling through the server', async () => {
+  const g = await makeGame();
+  const last = await play(g, [
+    ['e2', 'e4'], ['e7', 'e5'], ['g1', 'f3'], ['b8', 'c6'],
+    ['f1', 'c4'], ['f8', 'c5'], ['e1', 'g1'],
+  ]);
+  assert.equal(last.state.moves.at(-1).san, 'O-O');
+});
+
+test('en passant through the server', async () => {
+  const g = await makeGame();
+  const last = await play(g, [
+    ['e2', 'e4'], ['a7', 'a6'], ['e4', 'e5'], ['d7', 'd5'], ['e5', 'd6'],
+  ]);
+  assert.equal(last.state.moves.at(-1).san, 'exd6');
+});
+
+test('promotion through the server', async () => {
+  const g = await makeGame();
+  const last = await play(g, [
+    ['a2', 'a4'], ['b7', 'b5'], ['a4', 'b5'], ['a7', 'a6'], ['b5', 'a6'],
+    ['b8', 'c6'], ['a6', 'a7'], ['a8', 'b8'], ['a7', 'b8', 'q'],
+  ]);
+  assert.match(last.state.moves.at(-1).san, /axb8=Q/);
+});
+
+test('resign ends the game; rematch swaps colours and resets', async () => {
+  const g = await makeGame();
+  await play(g, [['e2', 'e4'], ['e7', 'e5']]);
+  let res = await emit(g.b, 'resign', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.result.winner, 'w');
+  assert.equal(res.state.result.reason, 'resign');
+  res = await emit(g.a, 'rematch', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.rematchOffer, 'w');
+  res = await emit(g.b, 'rematchDecline', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.rematchOffer, null);
+  res = await emit(g.a, 'rematch', { code: g.code, token: g.aToken });
+  assert.equal(res.state.rematchOffer, 'w');
+  res = await emit(g.b, 'rematch', { code: g.code, token: g.bToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.status, 'active');
+  assert.equal(res.state.moves.length, 0);
+  assert.equal(res.state.yourColor, 'w'); // former black now plays white
+});
+
+test('draw offer and accept', async () => {
+  const g = await makeGame();
+  await play(g, [['d2', 'd4'], ['d7', 'd5']]);
+  let res = await emit(g.a, 'drawOffer', { code: g.code, token: g.aToken });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.drawOffer, 'w');
+  // offerer cannot accept own offer
+  res = await emit(g.a, 'drawRespond', { code: g.code, token: g.aToken, accept: true });
+  assert.equal(res.ok, false);
+  res = await emit(g.b, 'drawRespond', { code: g.code, token: g.bToken, accept: true });
+  assert.equal(res.ok, true);
+  assert.equal(res.state.status, 'finished');
+  assert.equal(res.state.result.winner, null);
+  assert.equal(res.state.result.reason, 'agreement');
+});
+
+test('server clock: timeout ends the game (2s test clock)', async () => {
+  const g = await makeGame({ timeControl: 2 });
+  const finished = waitState(g.b, (s) => s.status === 'finished', 6000);
+  const state = await finished; // white never moves
+  assert.equal(state.result.winner, 'b');
+  assert.equal(state.result.reason, 'timeout');
+});
+
+test('chess.js rules: stalemate, insufficient material, threefold, fifty-move', () => {
+  const stale = new Chess('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1');
+  assert.equal(stale.isStalemate(), true);
+  const bare = new Chess('8/8/4k3/8/8/3NK3/8/8 w - - 0 1');
+  assert.equal(bare.isInsufficientMaterial(), true);
+  const rep = new Chess();
+  for (const m of ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1', 'f6g8']) {
+    rep.move({ from: m.slice(0, 2), to: m.slice(2, 4) });
+  }
+  assert.equal(rep.isThreefoldRepetition(), true);
+  const fifty = new Chess('8/8/4k3/8/8/3K4/8/3R4 w - - 99 60');
+  fifty.move({ from: 'd1', to: 'd2' });
+  assert.equal(fifty.isDraw(), true);
+});
+
+test('persistence file contains rooms with hashed tokens only', async () => {
+  const g = await makeGame();
+  await play(g, [['e2', 'e4']]);
+  await new Promise((r) => setTimeout(r, 300));
+  const raw = fs.readFileSync(dataFile, 'utf8');
+  assert.ok(raw.includes(g.code));
+  assert.ok(!raw.includes(g.aToken), 'plaintext token must not be stored');
+  assert.ok(!raw.includes(g.bToken), 'plaintext token must not be stored');
+});
