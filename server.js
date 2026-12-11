@@ -19,6 +19,9 @@ const PORT = process.env.PORT || 3000;
 const IS_TEST = process.env.NODE_ENV === 'test';
 const ALLOWED_CLOCKS = IS_TEST ? [0, 2, 60, 180, 300, 600] : [0, 60, 180, 300, 600];
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const APP_VERSION = require('./package.json').version;
+const NO_CACHE = 'no-cache, no-store, must-revalidate';
+const ICON_CACHE = 'public, max-age=31536000, immutable';
 
 /* ---------------- storage ---------------- */
 class JsonStore {
@@ -506,6 +509,7 @@ function publicState(room, yourColor) {
   const chess = chessOf(room);
   return {
     code: room.code,
+    appVersion: APP_VERSION,
     status: room.status,
     gameMode: room.gameMode,
     dice: room.gameMode === 'dice' ? { ...room.dice } : null,
@@ -702,35 +706,42 @@ app.use(helmet({
 app.use(express.json({ limit: '32kb' }));
 
 const vendor = (rel) => path.join(__dirname, 'node_modules', rel);
-app.get('/vendor/chess.js', (req, res) => res.sendFile(vendor('chess.js/dist/esm/chess.js')));
-app.get('/vendor/stockfish.wasm.js', (req, res) => res.sendFile(vendor('stockfish.js/stockfish.wasm.js')));
-app.get('/vendor/stockfish.wasm', (req, res) => res.type('application/wasm').sendFile(vendor('stockfish.js/stockfish.wasm')));
-app.get('/vendor/stockfish.js', (req, res) => res.sendFile(vendor('stockfish.js/stockfish.js')));
+app.get('/vendor/chess.js', (req, res) => res.set('Cache-Control', NO_CACHE).sendFile(vendor('chess.js/dist/esm/chess.js')));
+app.get('/vendor/stockfish.wasm.js', (req, res) => res.set('Cache-Control', NO_CACHE).sendFile(vendor('stockfish.js/stockfish.wasm.js')));
+app.get('/vendor/stockfish.wasm', (req, res) => res.type('application/wasm').set('Cache-Control', NO_CACHE).sendFile(vendor('stockfish.js/stockfish.wasm')));
+app.get('/vendor/stockfish.js', (req, res) => res.set('Cache-Control', NO_CACHE).sendFile(vendor('stockfish.js/stockfish.js')));
 
-app.get('/healthz', (req, res) => res.json({ ok: true, rooms: store.all().length, storage: process.env.DATABASE_URL ? 'postgres' : 'json' }));
+app.get('/healthz', (req, res) => res.set('Cache-Control', NO_CACHE).json({ ok: true, appVersion: APP_VERSION, version: APP_VERSION, rooms: store.all().length, storage: process.env.DATABASE_URL ? 'postgres' : 'json' }));
 app.get('/api/rooms/:code', (req, res) => {
   const room = store.get(String(req.params.code || '').toUpperCase());
-  if (!room) return res.status(404).json({ ok: false, error: 'ROOM_NOT_FOUND' });
+  res.set('Cache-Control', NO_CACHE);
+  if (!room) return res.status(404).json({ ok: false, error: 'ROOM_NOT_FOUND', appVersion: APP_VERSION });
   ensureRoomFields(room);
-  res.json({ ok: true, code: room.code, status: room.status, gameMode: room.gameMode, players: [room.seats.w, room.seats.b].filter(Boolean).length });
+  res.json({ ok: true, appVersion: APP_VERSION, code: room.code, status: room.status, gameMode: room.gameMode, players: [room.seats.w, room.seats.b].filter(Boolean).length });
 });
 app.get('/manifest.webmanifest', (req, res) => {
-  res.type('application/manifest+json').set('Cache-Control', 'no-cache')
+  res.type('application/manifest+json').set('Cache-Control', NO_CACHE)
     .sendFile(path.join(__dirname, 'public', 'manifest.webmanifest'));
 });
 app.get('/sw.js', (req, res) => {
-  res.type('application/javascript').set('Cache-Control', 'no-cache')
+  res.type('application/javascript').set('Cache-Control', NO_CACHE)
     .sendFile(path.join(__dirname, 'public', 'sw.js'));
 });
 app.use(express.static(path.join(__dirname, 'public'), {
-  maxAge: IS_TEST ? 0 : '1h',
+  // HTML/JS/CSS/SW/manifest must never be served stale: an old app.js
+  // does not understand newer game modes (e.g. Luck Cards) and would
+  // silently show Classic against a newer server. Only icons cache long.
+  maxAge: 0,
   setHeaders(res, filePath) {
     if (filePath.endsWith('.webmanifest')) res.type('application/manifest+json');
-    if (filePath.endsWith('sw.js') || filePath.endsWith('index.html')) res.set('Cache-Control', 'no-cache');
+    const normalized = filePath.split(path.sep).join('/');
+    res.set('Cache-Control', normalized.includes('/public/icons/') ? ICON_CACHE : NO_CACHE);
   },
 }));
-app.get('/room/:code', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
-app.get(/.*/, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+const sendIndex = (req, res) => res.set('Cache-Control', NO_CACHE)
+  .sendFile(path.join(__dirname, 'public', 'index.html'));
+app.get('/room/:code', sendIndex);
+app.get(/.*/, sendIndex);
 
 const server = http.createServer(app);
 const io = new Server(server, { pingInterval: 10000, pingTimeout: 20000 });

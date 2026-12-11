@@ -1,5 +1,7 @@
 import { Chess } from '/vendor/chess.js';
 
+const APP_VERSION = '1.3.1';
+
 /* ============ i18n: العربية + English only ============ */
 const STR = {
   ar: {
@@ -89,6 +91,7 @@ const STR = {
     err_CARD_ALREADY_DRAWN:'لقد سحبت بطاقة في هذا الدور.', err_NOT_CARDS_MODE:'هذه الغرفة ليست بوضع بطاقات الحظ.',
     err_CARD_NOT_RESOLVING:'لا توجد بطاقة بانتظار اختيار هدف.', err_INVALID_CARD_TARGET:'هدف غير صالح لهذه البطاقة.',
     installApp:'ثبّت التطبيق', installDone:'تم تثبيت التطبيق ✓',
+    updateAvailable:'يتوفر تحديث جديد للعبة. حدّث الصفحة حتى لا تعمل نسخة قديمة.', refreshNow:'حدّث الآن',
     installIos:'على آيفون أو آيباد: اكبس زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية».',
     offlineNotice:'انقطع الاتصال بالإنترنت. اللعب مع صديق يحتاج إنترنت.',
     onlineNotice:'عاد الاتصال بالإنترنت ✓',
@@ -181,6 +184,7 @@ const STR = {
     err_CARD_ALREADY_DRAWN:'You already drew a card this turn.', err_NOT_CARDS_MODE:'This room is not in Luck Cards mode.',
     err_CARD_NOT_RESOLVING:'No card is waiting for a target.', err_INVALID_CARD_TARGET:'Invalid target for this card.',
     installApp:'Install app', installDone:'App installed ✓',
+    updateAvailable:'A new game update is available. Refresh the page so an old version does not keep running.', refreshNow:'Refresh now',
     installIos:'On iPhone or iPad: tap Share in Safari, then “Add to Home Screen”.',
     offlineNotice:'Internet connection lost. Friend games need internet.',
     onlineNotice:'Internet connection is back ✓',
@@ -279,6 +283,49 @@ function toast(msg){
   const el = $('#toast'); el.textContent = msg; el.classList.remove('hidden');
   clearTimeout(toast._h); toast._h = setTimeout(() => el.classList.add('hidden'), 3200);
 }
+
+/* ============ app update / stale-client protection ============ */
+let pendingUpdateVersion = null;
+function isGameActive(){
+  const gameVisible = !$('#view-game').classList.contains('hidden');
+  if (!gameVisible || !mode) return false;
+  if (mode === 'computer') return !computerOver;
+  return !!(friend && friend.state && friend.state.status !== 'finished');
+}
+function refreshUpdateBanner(){
+  const banner = $('#updateBanner');
+  if (!banner || banner.classList.contains('hidden')) return;
+  $('#updateBannerText').textContent = t('updateAvailable');
+  $('#updateBannerBtn').textContent = t('refreshNow');
+}
+function showUpdateBanner(){
+  const banner = $('#updateBanner');
+  if (!banner) return;
+  banner.classList.remove('hidden');
+  refreshUpdateBanner();
+}
+function handleAppUpdate(serverVersion = 'new'){
+  pendingUpdateVersion = String(serverVersion || 'new');
+  if (isGameActive()) { showUpdateBanner(); return; }
+  const key = 'chessKings.updateReload.' + pendingUpdateVersion;
+  try {
+    if (sessionStorage.getItem(key)) { showUpdateBanner(); return; }
+    sessionStorage.setItem(key, '1');
+  } catch { showUpdateBanner(); return; }
+  location.reload();
+}
+function checkServerVersion(serverVersion){
+  if (serverVersion && String(serverVersion) !== APP_VERSION) handleAppUpdate(serverVersion);
+}
+async function checkHealthVersion(){
+  try {
+    const r = await fetch('/healthz', { cache:'no-store' });
+    if (!r.ok) return;
+    const data = await r.json();
+    checkServerVersion(data.appVersion || data.version);
+  } catch {}
+}
+$('#updateBannerBtn').addEventListener('click', () => location.reload());
 async function copyText(text){
   try { await navigator.clipboard.writeText(text); }
   catch {
@@ -426,6 +473,7 @@ function applyLanguage(){
   document.body.dataset.theme = settings.theme;
   document.body.classList.toggle('no-anim', !settings.animations);
   refreshInstallButton();
+  refreshUpdateBanner();
   if (mode) renderGame();
 }
 
@@ -1712,6 +1760,7 @@ function ensureSocket(){
   return socket;
 }
 function syncChessFromState(state){
+  checkServerVersion(state.appVersion);
   currentGameMode = ['dice', 'cards'].includes(state.gameMode) ? state.gameMode : 'classic';
   diceState = state.dice ? { ...state.dice } : null;
   cardsState = state.cards ? { ...state.cards, effects:(state.cards.effects || []).map((e) => ({ ...e })) } : null;
@@ -1938,10 +1987,33 @@ $('#installBtn').addEventListener('click', async () => {
 window.addEventListener('offline', () => toast(t('offlineNotice')));
 window.addEventListener('online', () => toast(t('onlineNotice')));
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  window.addEventListener('load', async () => {
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache:'none' });
+      const watchInstalling = (worker) => {
+        if (!worker) return;
+        worker.addEventListener('statechange', () => {
+          // Only an update to an already-controlled page needs action;
+          // first install must not reload.
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            handleAppUpdate('service-worker');
+          }
+        });
+      };
+      registration.addEventListener('updatefound', () => watchInstalling(registration.installing));
+      watchInstalling(registration.installing);
+      if (registration.waiting && navigator.serviceWorker.controller) handleAppUpdate('service-worker');
+      await registration.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          registration.update().catch(() => {});
+          checkHealthVersion();
+        }
+      });
+    } catch {}
   });
 }
+checkHealthVersion();
 refreshInstallButton();
 
 /* ============ init ============ */

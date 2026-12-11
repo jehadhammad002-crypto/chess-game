@@ -1,6 +1,6 @@
 {
   "name": "chess-platform",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "private": true,
   "description": "Premium installable online chess platform (Arabic + English) with Classic, Dice and Luck Cards modes, real multiplayer rooms, a transparent in-game AI toggle, and Stockfish computer play",
   "license": "GPL-3.0-or-later",

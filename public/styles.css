@@ -292,3 +292,8 @@ body.no-anim .sq.card-target::after{animation:none}
   .card-info small{font-size:12px}
   .effect-badge{font-size:14px}
 }
+
+/* stale-version update banner */
+.update-banner{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:110;display:flex;align-items:center;gap:14px;max-width:min(94vw,720px);background:#0a1120;border:1.5px solid var(--gold);color:var(--ivory);border-radius:16px;padding:12px 16px;font-weight:800;box-shadow:var(--shadow);text-align:center}
+.update-banner button{flex:none;background:linear-gradient(160deg,var(--gold2),var(--gold));color:#241a05;border:0;border-radius:10px;padding:9px 16px;font-weight:900}
+@media (max-width:560px){ .update-banner{top:64px;flex-direction:column;gap:9px} }

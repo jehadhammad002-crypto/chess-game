@@ -94,8 +94,12 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
   assert.match(appJs, /بالنرد/);
   assert.ok(!/Português|Español|Xadrez|Ajedrez/.test(appJs + indexHtml), 'no Portuguese/Spanish UI strings');
   assert.ok(!/data-set-lang="(pt|es)"/.test(appJs), 'only ar/en language options');
-  const health = await (await fetch(BASE + '/healthz')).json();
+  const healthRes = await fetch(BASE + '/healthz');
+  assert.match(healthRes.headers.get('cache-control') || '', /no-store/);
+  const health = await healthRes.json();
   assert.equal(health.ok, true);
+  assert.equal(health.appVersion, '1.3.1');
+  assert.equal(health.version, '1.3.1');
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
   assert.equal(wasm.status, 200);
   assert.ok((await wasm.arrayBuffer()).byteLength > 100000);
@@ -518,6 +522,48 @@ test('dice: reconnect restores roll value and remaining moves; rematch keeps dic
   assert.equal(res.state.moves.length, 0);
 });
 
+test('cache busting: versioned assets, no-store app files, long-cache icons only', async () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.equal(pkg.version, '1.3.1');
+  const indexHtml = await (await fetch(BASE + '/')).text();
+  assert.match(indexHtml, new RegExp('/styles\\.css\\?v=' + pkg.version.replaceAll('.', '\\.')));
+  assert.match(indexHtml, new RegExp('/app\\.js\\?v=' + pkg.version.replaceAll('.', '\\.')));
+  assert.match(indexHtml, /id="updateBanner"/);
+  for (const p of ['/', '/index.html', '/room/ABCD2345', '/app.js', '/app.js?v=' + pkg.version,
+      '/styles.css', '/styles.css?v=' + pkg.version, '/sw.js', '/manifest.webmanifest', '/offline.html']) {
+    const r = await fetch(BASE + p);
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('cache-control') || '', /no-cache/, p + ' no-cache');
+    assert.match(r.headers.get('cache-control') || '', /no-store/, p + ' no-store');
+    await r.arrayBuffer();
+  }
+  for (const p of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png']) {
+    const r = await fetch(BASE + p);
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('cache-control') || '', /max-age=31536000/, p + ' long cache');
+    assert.match(r.headers.get('cache-control') || '', /immutable/, p + ' immutable');
+    await r.arrayBuffer();
+  }
+  const appJs = await (await fetch(BASE + '/app.js?v=' + pkg.version)).text();
+  assert.match(appJs, /const APP_VERSION = '1\.3\.1'/);
+  assert.match(appJs, /checkServerVersion\(state\.appVersion\)/);
+  assert.match(appJs, /updateViaCache:'none'/);
+  assert.match(appJs, /registration\.update\(\)/);
+  assert.match(appJs, /يتوفر تحديث جديد للعبة/);
+  const sw = await (await fetch(BASE + '/sw.js')).text();
+  assert.match(sw, /chess-kings-v4-1\.3\.1/);
+  assert.match(sw, /\/app\.js\?v=1\.3\.1/);
+  assert.match(sw, /\/styles\.css\?v=1\.3\.1/);
+  // Room state carries the server version for the client handshake, and a
+  // fresh joiner of a Luck Cards room sees cards mode (not Classic).
+  const g = await makeGame({ gameMode: 'cards' });
+  assert.equal(g.created.state.appVersion, pkg.version);
+  assert.equal(g.joined.state.appVersion, pkg.version);
+  assert.equal(g.joined.state.gameMode, 'cards');
+  assert.ok(g.joined.state.cards);
+  assert.equal(g.joined.state.cards.phase, 'awaiting_draw');
+});
+
 /* ---------------- PWA ---------------- */
 test('PWA: manifest, icons, service worker and offline page are served correctly', async () => {
   const manifestRes = await fetch(BASE + '/manifest.webmanifest');
@@ -571,7 +617,7 @@ test('PWA: manifest, icons, service worker and offline page are served correctly
   assert.match(indexHtml, /id="installBtn"/);
   const appJs = await (await fetch(BASE + '/app.js')).text();
   assert.match(appJs, /beforeinstallprompt/);
-  assert.match(appJs, /serviceWorker.*register\('\/sw\.js'\)/s);
+  assert.match(appJs, /serviceWorker.*register\('\/sw\.js'/s);
   assert.match(appJs, /بطاقات الحظ/);
   assert.match(appJs, /Luck Cards/);
 });
