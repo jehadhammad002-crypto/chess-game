@@ -1900,6 +1900,8 @@ app.post('/api/auth/login', async (req, res) => {
   res.set('Cache-Control', NO_CACHE);
   if (rateLimited(req.ip || 'unknown', 'login', IS_TEST ? 500 : 30)) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
   const username = normalizeUsername(req.body?.username);
+  // Per-account brake too, so a short code cannot be guessed quickly from many IPs.
+  if (!IS_TEST && rateLimited(username.toLowerCase() || 'unknown', 'login-user', 10, 5 * 60000)) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
   const user = store.getUser(username);
   if (!user || !verifyPassword(password, user.passHash)) {
@@ -1910,10 +1912,29 @@ app.post('/api/auth/login', async (req, res) => {
   res.json({ ok: true, token, user: publicUser(user) });
 });
 const bearerUser = (req) => userOfToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
-app.get('/api/auth/me', (req, res) => {
+app.get('/api/auth/me', async (req, res) => {
   res.set('Cache-Control', NO_CACHE);
   const user = bearerUser(req);
   if (!user) return res.status(401).json({ ok: false, error: 'NOT_LOGGED_IN' });
+  // A session opened before an update must still receive a pending owner grant,
+  // without forcing a log-out/log-in cycle.
+  if (applyOwnerGrant(user)) await store.saveUser(user);
+  res.json({ ok: true, user: publicUser(user) });
+});
+app.post('/api/auth/change-password', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const user = bearerUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'NOT_LOGGED_IN' });
+  if (rateLimited(req.ip || 'unknown', 'change-password', IS_TEST ? 500 : 10)) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
+  const current = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+  const next = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+  if (!verifyPassword(current, user.passHash)) return res.status(401).json({ ok: false, error: 'BAD_CREDENTIALS' });
+  if (next.length < 8 || next.length > 64) return res.status(400).json({ ok: false, error: 'PASSWORD_TOO_SHORT' });
+  user.passHash = hashPassword(next);
+  // Keep only the session that made the change; every other device must log in again.
+  const h = hashToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+  user.sessions = [h];
+  await store.saveUser(user);
   res.json({ ok: true, user: publicUser(user) });
 });
 app.post('/api/auth/logout', async (req, res) => {

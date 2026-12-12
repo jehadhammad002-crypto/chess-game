@@ -1,6 +1,6 @@
 import { Chess } from '/vendor/chess.js';
 
-const APP_VERSION = '1.6.2';
+const APP_VERSION = '1.6.3';
 const AI_MOVE_DELAY_MS = 1100; // visible pacing between computer/AI moves
 
 /* ============ i18n: العربية + English only ============ */
@@ -136,6 +136,7 @@ const STR = {
     err_USERNAME_TAKEN:'هذا الاسم مأخوذ، جرّب ثلاثة أسماء ثانية.',
     err_BAD_CREDENTIALS:'الاسم أو الرمز السري غلط.',
     err_PASSWORD_INVALID:'اكتب رمزاً سرياً (أي شي بسيط).',
+    changePassword:'غيّر الرمز السري', currentPassword:'الرمز الحالي', newPassword:'الرمز الجديد (8 أحرف أو أرقام على الأقل)', passwordChanged:'تم تغيير رمزك السري ✓', err_PASSWORD_TOO_SHORT:'الرمز الجديد لازم يكون 8 أحرف أو أرقام على الأقل.',
     welcomeBack:'أهلاً {name} 👋', accountCreated:'تم إنشاء حسابك 🎉',
     leaderboard:'جدول الصدارة', profile:'ملفي', rating:'تصنيف Elo', wins:'فوز', losses:'خسارة', draws:'تعادل',
     gamesPlayed:'مباريات', streak:'سلسلة', matchHistory:'آخر المباريات', noHistory:'لا مباريات مصنفة بعد.',
@@ -307,6 +308,7 @@ const STR = {
     err_USERNAME_TAKEN:'That name is taken; try another three-name combination.',
     err_BAD_CREDENTIALS:'Wrong name or secret code.',
     err_PASSWORD_INVALID:'Enter a secret code (anything simple).',
+    changePassword:'Change secret code', currentPassword:'Current code', newPassword:'New code (at least 8 characters)', passwordChanged:'Your secret code was changed ✓', err_PASSWORD_TOO_SHORT:'The new code must be at least 8 characters.',
     welcomeBack:'Welcome {name} 👋', accountCreated:'Your account is ready 🎉',
     leaderboard:'Leaderboard', profile:'My profile', rating:'Elo rating', wins:'Wins', losses:'Losses', draws:'Draws',
     gamesPlayed:'Games', streak:'Streak', matchHistory:'Recent matches', noHistory:'No rated matches yet.',
@@ -3256,11 +3258,31 @@ async function openProfile(){
     </div>
     <h3>${t('matchHistory')}</h3>
     ${history || `<p class="hint">${t('noHistory')}</p>`}
+    <h3>🔐 ${t('changePassword')}</h3>
+    <input id="curPass" class="auth-input" type="password" maxlength="64" autocomplete="current-password" placeholder="${t('currentPassword')}">
+    <input id="newPass" class="auth-input" type="password" maxlength="64" autocomplete="new-password" placeholder="${t('newPassword')}">
+    <div class="auth-actions"><button class="chip-btn" id="changePassBtn">${t('changePassword')}</button></div>
     <div class="auth-actions">
       <button class="chip-btn" id="profileLeaderboardBtn">🏆 ${t('leaderboard')}</button>
       <button class="chip-btn" id="profileStoreBtn">🛍️ ${t('store')}</button>
       <button class="chip-btn danger-text" id="logoutBtn">${t('logout')}</button>
     </div>`);
+  $('#changePassBtn').addEventListener('click', async () => {
+    const currentPassword = $('#curPass').value;
+    const newPassword = $('#newPass').value;
+    if (newPassword.length < 8) return toast(t('err_PASSWORD_TOO_SHORT'));
+    try {
+      const r = await fetch('/api/auth/change-password', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + account.token },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await r.json();
+      if (!data.ok) return toast(t('err_' + data.error) !== 'err_' + data.error ? t('err_' + data.error) : t('err_generic'));
+      $('#curPass').value = ''; $('#newPass').value = '';
+      toast(t('passwordChanged'));
+    } catch { toast(t('err_generic')); }
+  });
   $('#profileLeaderboardBtn').addEventListener('click', openLeaderboard);
   $('#profileStoreBtn').addEventListener('click', openStore);
   $('#logoutBtn').addEventListener('click', async () => {

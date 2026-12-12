@@ -98,8 +98,8 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
   assert.match(healthRes.headers.get('cache-control') || '', /no-store/);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.appVersion, '1.6.2');
-  assert.equal(health.version, '1.6.2');
+  assert.equal(health.appVersion, '1.6.3');
+  assert.equal(health.version, '1.6.3');
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
   assert.equal(wasm.status, 200);
   assert.ok((await wasm.arrayBuffer()).byteLength > 100000);
@@ -524,7 +524,7 @@ test('dice: reconnect restores roll value and remaining moves; rematch keeps dic
 
 test('cache busting: versioned assets, no-store app files, long-cache icons only', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.6.2');
+  assert.equal(pkg.version, '1.6.3');
   const indexHtml = await (await fetch(BASE + '/')).text();
   assert.match(indexHtml, new RegExp('/styles\\.css\\?v=' + pkg.version.replaceAll('.', '\\.')));
   assert.match(indexHtml, new RegExp('/app\\.js\\?v=' + pkg.version.replaceAll('.', '\\.')));
@@ -545,15 +545,15 @@ test('cache busting: versioned assets, no-store app files, long-cache icons only
     await r.arrayBuffer();
   }
   const appJs = await (await fetch(BASE + '/app.js?v=' + pkg.version)).text();
-  assert.match(appJs, /const APP_VERSION = '1\.6.2'/);
+  assert.match(appJs, /const APP_VERSION = '1\.6.3'/);
   assert.match(appJs, /checkServerVersion\(state\.appVersion\)/);
   assert.match(appJs, /updateViaCache:'none'/);
   assert.match(appJs, /registration\.update\(\)/);
   assert.match(appJs, /يتوفر تحديث جديد للعبة/);
   const sw = await (await fetch(BASE + '/sw.js')).text();
-  assert.match(sw, /chess-kings-v4-1\.6.2/);
-  assert.match(sw, /\/app\.js\?v=1\.6.2/);
-  assert.match(sw, /\/styles\.css\?v=1\.6.2/);
+  assert.match(sw, /chess-kings-v4-1\.6.3/);
+  assert.match(sw, /\/app\.js\?v=1\.6.3/);
+  assert.match(sw, /\/styles\.css\?v=1\.6.3/);
   // Room state carries the server version for the client handshake, and a
   // fresh joiner of a Luck Cards room sees cards mode (not Classic).
   const g = await makeGame({ gameMode: 'cards' });
@@ -1365,7 +1365,7 @@ test('v1.6 themes/pieces/version visible in UI strings', async () => {
   for (const mode of ['koth', 'threecheck', 'chess960']) {
     assert.equal((indexHtml.match(new RegExp('data-gamemode="' + mode + '"', 'g')) || []).length, 2, mode + ' in both flows');
   }
-  assert.match(indexHtml, /id="versionLabel"[^>]*>الإصدار 1\.6.2</);
+  assert.match(indexHtml, /id="versionLabel"[^>]*>الإصدار 1\.6.3</);
   assert.match(indexHtml, /id="accountBtn"/);
   const appJs = await (await fetch(BASE + '/app.js')).text();
   assert.match(appJs, /الاسم لازم يكون ثلاثة أسماء/);
@@ -1557,7 +1557,7 @@ test('1.6.2 Crowns visibility: mode/level badges, friend note, store panel strin
   for (const pts of [15,30,45,60]) assert.match(indexHtml, new RegExp('pts-badge" data-pts="' + pts + '"'), 'level badge ' + pts);
   assert.equal((indexHtml.match(/pts-badge/g) || []).length, 16, '12 mode + 4 level badges');
   assert.match(indexHtml, /friendWinPoints/);
-  const appJs = await (await fetch(BASE + '/app.js?v=1.6.2')).text();
+  const appJs = await (await fetch(BASE + '/app.js?v=1.6.3')).text();
   for (const key of ['pointsHowTitle','pointsWinFormula','pointsExample','pointsDailyNote','pointsBadge','pointsDetail','computerAward'])
     assert.ok(appJs.includes(key), key);
   assert.ok(appJs.includes('كيف تكسب التيجان؟'));
@@ -1612,4 +1612,30 @@ test('1.6.2 owner account: one-time 1,000,000 Crowns, badge data, leaderboard ex
   const normal = { username: 'لاعب عادي جدا', points: 0, owned: [], cosmetics: {}, history: [] };
   assert.equal(_test.applyOwnerGrant(normal), false);
   assert.equal(normal.points, 0);
+});
+
+
+test('1.6.3 change secret code: requires current code, 8+ chars, old code stops working', async () => {
+  const name = 'حارس الرمز السري';
+  let r = await authPost('/api/auth/register', { username: name, password: '123', avatar: '♞' });
+  assert.equal(r.data.ok, true, JSON.stringify(r.data));
+  const token = r.data.token;
+  const change = (body, tok) => fetch(BASE + '/api/auth/change-password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (tok || token) },
+    body: JSON.stringify(body),
+  });
+  let res = await change({ currentPassword: 'wrong', newPassword: 'long-enough-1' });
+  assert.equal(res.status, 401);
+  res = await change({ currentPassword: '123', newPassword: 'short' });
+  assert.equal(res.status, 400);
+  assert.equal((await res.json()).error, 'PASSWORD_TOO_SHORT');
+  res = await change({ currentPassword: '123', newPassword: 'long-enough-1' });
+  assert.equal(res.status, 200);
+  r = await authPost('/api/auth/login', { username: name, password: '123' });
+  assert.equal(r.data.ok, false, 'old short code no longer works');
+  r = await authPost('/api/auth/login', { username: name, password: 'long-enough-1' });
+  assert.equal(r.data.ok, true, 'new code works');
+  const appJs = await (await fetch(BASE + '/app.js?v=1.6.3')).text();
+  assert.ok(appJs.includes('changePassBtn') && appJs.includes('غيّر الرمز السري'));
 });
