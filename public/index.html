@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=1.4.0">
+<link rel="stylesheet" href="/styles.css?v=1.6.0">
 <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
 </head>
 <body>
@@ -27,10 +27,14 @@
   <div class="top-actions">
     <span id="connStatus" class="conn hidden"><span class="dot"></span><span id="connText"></span></span>
     <button id="installBtn" class="chip-btn install-btn hidden" data-i18n="installApp">ثبّت التطبيق</button>
+    <button id="accountBtn" class="chip-btn">👤 تسجيل الدخول</button>
     <button id="langBtn" class="chip-btn">English</button>
     <div class="menu-wrap">
       <button id="menuBtn" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="القائمة">⋯</button>
       <div id="menu" class="menu hidden" role="menu">
+        <button data-menu="account" data-i18n="account">الحساب</button>
+        <button data-menu="leaderboard" data-i18n="leaderboard">جدول الصدارة</button>
+        <button data-menu="store" data-i18n="store">المتجر الفخم</button>
         <button data-menu="welcome" data-i18n="welcome">مرحباً بك</button>
         <button data-menu="settings" data-i18n="settings">الإعدادات</button>
         <button data-menu="rules" data-i18n="rules">قوانين الشطرنج</button>
@@ -60,7 +64,23 @@
         <strong data-i18n="vsFriend">العب مع صديق</strong>
         <small data-i18n="vsFriendSub">غرفة خاصة ورابط دعوة ومزامنة مباشرة</small>
       </button>
+      <button class="mode-card" id="modeTournament">
+        <span class="mode-icon gold">🏆</span>
+        <strong data-i18n="tournament">غرفة البطولات 🏆</strong>
+        <small data-i18n="tournamentSub">انت بتتفرج واثنين من أصحابك بيلعبوا ضد بعض</small>
+      </button>
+      <button class="mode-card" id="modeStore">
+        <span class="mode-icon gold">🛍️</span>
+        <strong data-i18n="store">المتجر الفخم</strong>
+        <small data-i18n="points">نقاطي</small>
+      </button>
     </div>
+    <div class="home-extra">
+      <button class="chip-btn big-chip" id="watchVideoBtn" data-i18n="watchVideo">شاهد شرح اللعبة 🎬</button>
+    </div>
+    <p class="credit">طُوّرت من قبل جهاد - Jehad
+      <a class="insta-link" href="https://instagram.com/jehad_maher22" target="_blank" rel="noopener noreferrer" aria-label="Instagram jehad_maher22" title="@jehad_maher22"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.6" cy="6.4" r="1.15" fill="currentColor" stroke="none"/></svg></a>
+    </p>
   </section>
 
   <!-- COMPUTER SETUP -->
@@ -83,6 +103,21 @@
         <span class="game-mode-icon">🃏</span>
         <strong data-i18n="cardsMode">بطاقات الحظ</strong>
         <small data-i18n="cardsModeSub">اسحب بطاقة عشوائية في دورك من 13 بطاقة مجنونة: قنبلة، سرقة دور، عاصفة، درع ملك، ضباب حرب، بوابات وأكثر.</small>
+      </button>
+      <button class="game-mode-card" data-gamemode="koth">
+        <span class="game-mode-icon">👑</span>
+        <strong data-i18n="kothMode">ملك التلة</strong>
+        <small data-i18n="kothModeSub">أوصل ملكك للمربعات الأربعة في نص الرقعة وافوز فوراً.</small>
+      </button>
+      <button class="game-mode-card" data-gamemode="threecheck">
+        <span class="game-mode-icon">⚔️</span>
+        <strong data-i18n="threecheckMode">ثلاث كشات</strong>
+        <small data-i18n="threecheckModeSub">اعمل كش على خصمك 3 مرات وافوز فوراً.</small>
+      </button>
+      <button class="game-mode-card" data-gamemode="chess960">
+        <span class="game-mode-icon">🎲</span>
+        <strong data-i18n="chess960Mode">شطرنج 960</strong>
+        <small data-i18n="chess960ModeSub">ترتيب قطع عشوائي كل مباراة، والتبييت بقواعده الخاصة.</small>
       </button>
     </div>
     <h3 data-i18n="chooseLevel">اختر مستوى الكمبيوتر</h3>
@@ -125,6 +160,21 @@
             <strong data-i18n="cardsMode">بطاقات الحظ</strong>
             <small data-i18n="cardsModeSub">اسحب بطاقة عشوائية في دورك من 13 بطاقة مجنونة: قنبلة، سرقة دور، عاصفة، درع ملك، ضباب حرب، بوابات وأكثر.</small>
           </button>
+          <button class="game-mode-card" data-gamemode="koth">
+            <span class="game-mode-icon">👑</span>
+            <strong data-i18n="kothMode">ملك التلة</strong>
+            <small data-i18n="kothModeSub">أوصل ملكك للمربعات الأربعة في نص الرقعة وافوز فوراً.</small>
+          </button>
+          <button class="game-mode-card" data-gamemode="threecheck">
+            <span class="game-mode-icon">⚔️</span>
+            <strong data-i18n="threecheckMode">ثلاث كشات</strong>
+            <small data-i18n="threecheckModeSub">اعمل كش على خصمك 3 مرات وافوز فوراً.</small>
+          </button>
+          <button class="game-mode-card" data-gamemode="chess960">
+            <span class="game-mode-icon">🎲</span>
+            <strong data-i18n="chess960Mode">شطرنج 960</strong>
+            <small data-i18n="chess960ModeSub">ترتيب قطع عشوائي كل مباراة، والتبييت بقواعده الخاصة.</small>
+          </button>
         </div>
         <label data-i18n="timeControl">الوقت لكل لاعب</label>
         <div class="seg wrap" id="clockSeg">
@@ -147,6 +197,11 @@
           <span><strong data-i18n="aiEnable">تفعيل الذكاء الاصطناعي داخل اللعبة</strong>
           <small data-i18n="aiEnableSub">تحصل على زر داخل الرقعة للتبديل بين أن تلعب أنت أو يلعب الذكاء مكانك. خصمك يرى دائماً متى يكون الذكاء شغالاً.</small></span>
         </div>
+        <div class="ai-optin">
+          <label class="switch"><input type="checkbox" id="tournamentCreate"><span></span></label>
+          <span><strong data-i18n="tournament">غرفة البطولات 🏆</strong>
+          <small data-i18n="tournamentSub">انت بتتفرج واثنين من أصحابك بيلعبوا ضد بعض</small></span>
+        </div>
         <button class="primary-btn" id="createRoomBtn" data-i18n="createRoom">إنشاء غرفة</button>
       </div>
       <div class="panel-card">
@@ -158,6 +213,10 @@
           <label class="switch"><input type="checkbox" id="aiOptInJoin"><span></span></label>
           <span><strong data-i18n="aiEnable">تفعيل الذكاء الاصطناعي داخل اللعبة</strong>
           <small data-i18n="aiEnableSub">تحصل على زر داخل الرقعة للتبديل بين أن تلعب أنت أو يلعب الذكاء مكانك. خصمك يرى دائماً متى يكون الذكاء شغالاً.</small></span>
+        </div>
+        <div class="ai-optin">
+          <label class="switch"><input type="checkbox" id="spectateJoin"><span></span></label>
+          <span><strong data-i18n="joinAsSpectator">ادخل كمشاهد 👀</strong></span>
         </div>
         <button class="primary-btn" id="joinRoomBtn" data-i18n="joinRoom">الدخول إلى غرفة</button>
         <p class="hint" data-i18n="joinHint">أو افتح رابط الدعوة الذي أرسله صديقك مباشرة.</p>
@@ -239,7 +298,7 @@
   </section>
 </main>
 
-<footer class="footer"><span data-i18n="footer">شطرنج الملوك — محرك Stockfish مفتوح المصدر (GPL-3.0)</span></footer>
+<footer class="footer"><span data-i18n="footer">شطرنج الملوك — محرك Stockfish مفتوح المصدر (GPL-3.0)</span> · <span id="versionLabel" dir="ltr">الإصدار 1.6.0</span></footer>
 
 <!-- MODAL -->
 <div id="modalBackdrop" class="modal-backdrop hidden">
@@ -262,6 +321,6 @@
 <div id="toast" class="toast hidden"></div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script type="module" src="/app.js?v=1.4.0"></script>
+<script type="module" src="/app.js?v=1.6.0"></script>
 </body>
 </html>

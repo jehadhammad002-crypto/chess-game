@@ -28,9 +28,11 @@ class JsonStore {
   constructor(file) {
     this.file = file;
     this.rooms = new Map();
+    this.users = new Map();
     try {
       const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
       for (const r of raw.rooms || []) this.rooms.set(r.code, r);
+      for (const u of raw.users || []) if (u && u.username) this.users.set(u.username.toLowerCase(), u);
     } catch { /* fresh */ }
     this.queue = Promise.resolve();
   }
@@ -38,7 +40,7 @@ class JsonStore {
   get(code) { return this.rooms.get(code) || null; }
   all() { return [...this.rooms.values()]; }
   persist() {
-    const snapshot = JSON.stringify({ rooms: [...this.rooms.values()] });
+    const snapshot = JSON.stringify({ rooms: [...this.rooms.values()], users: [...this.users.values()] });
     this.queue = this.queue.then(async () => {
       await fs.promises.mkdir(path.dirname(this.file), { recursive: true });
       const tmp = this.file + '.tmp';
@@ -49,6 +51,9 @@ class JsonStore {
   }
   async save(room) { this.rooms.set(room.code, room); return this.persist(); }
   async remove(code) { this.rooms.delete(code); return this.persist(); }
+  getUser(name) { return this.users.get(String(name || '').toLowerCase()) || null; }
+  allUsers() { return [...this.users.values()]; }
+  async saveUser(user) { this.users.set(user.username.toLowerCase(), user); return this.persist(); }
 }
 
 class PgStore {
@@ -56,12 +61,17 @@ class PgStore {
     const { Pool } = require('pg');
     this.pool = new Pool({ connectionString: url, ssl: /localhost|127\.0\.0\.1/.test(url) ? false : { rejectUnauthorized: false } });
     this.rooms = new Map();
+    this.users = new Map();
   }
   async init() {
     await this.pool.query(`CREATE TABLE IF NOT EXISTS rooms (
       code TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
     const { rows } = await this.pool.query('SELECT data FROM rooms');
     for (const row of rows) this.rooms.set(row.data.code, row.data);
+    await this.pool.query(`CREATE TABLE IF NOT EXISTS users (
+      username TEXT PRIMARY KEY, data JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    const urows = (await this.pool.query('SELECT data FROM users')).rows;
+    for (const row of urows) if (row.data && row.data.username) this.users.set(row.data.username.toLowerCase(), row.data);
   }
   get(code) { return this.rooms.get(code) || null; }
   all() { return [...this.rooms.values()]; }
@@ -75,6 +85,15 @@ class PgStore {
   async remove(code) {
     this.rooms.delete(code);
     await this.pool.query('DELETE FROM rooms WHERE code=$1', [code]);
+  }
+  getUser(name) { return this.users.get(String(name || '').toLowerCase()) || null; }
+  allUsers() { return [...this.users.values()]; }
+  async saveUser(user) {
+    this.users.set(user.username.toLowerCase(), user);
+    await this.pool.query(
+      `INSERT INTO users(username,data,updated_at) VALUES($1,$2,now())
+       ON CONFLICT(username) DO UPDATE SET data=EXCLUDED.data, updated_at=now()`,
+      [user.username.toLowerCase(), JSON.stringify(user)]);
   }
 }
 
@@ -113,13 +132,144 @@ function ensureAiFields(seat) {
   return seat;
 }
 
+function ensureSeatFields(seat) {
+  if (!seat) return seat;
+  ensureAiFields(seat);
+  if (!seat.cosmetics || typeof seat.cosmetics !== 'object') seat.cosmetics = {};
+  if (typeof seat.kingAbilityUsed !== 'boolean') seat.kingAbilityUsed = false;
+  return seat;
+}
 const START_FEN = new Chess().fen();
-const GAME_MODES = ['classic', 'dice', 'cards'];
+const GAME_MODES = ['classic', 'dice', 'cards', 'koth', 'threecheck', 'chess960'];
+const VARIANT_MODES = ['koth', 'threecheck', 'chess960'];
+const CENTER_SQUARES = ['d4', 'e4', 'd5', 'e5'];
 const CARD_TYPES = ['extra', 'shield', 'freeze', 'swap', 'revive', 'bomb', 'steal',
   'promote', 'storm', 'kingShield', 'swapOpp', 'fog', 'portals'];
 const CARD_PHASES = ['awaiting_draw', 'resolving', 'moving',
   'last_chance_draw', 'last_chance_resolving', 'king_escape'];
+
 const cleanGameMode = (m) => (GAME_MODES.includes(m) ? m : 'classic');
+/* ---- store catalog: wardrobe outfits + half-board decorations ---- */
+const OUTFIT_THEMES = [
+  ['الكلاسيكي الفاخر','Royal Classic','👑',45],['الزمردي','Emerald','💚',150],
+  ['الياقوتي','Ruby','❤️',350],['المحيطي','Ocean','🌊',200],
+  ['البنفسجي الملكي','Royal Purple','💜',275],['الناري','Inferno','🔥',15],
+  ['الثلجي','Frost','❄️',190],['الظلال','Shadow','🌑',260],
+];
+const PIECE_PRICE_BASE = { p:150, n:400, b:450, r:700, q:1200, k:500 };
+const PIECE_PRICE_STEP = { p:60, n:110, b:110, r:160, q:260, k:140 };
+const STORE_CATALOG = [];
+for (const piece of ['p','n','b','r','q','k']) {
+  OUTFIT_THEMES.forEach(([ar,en,icon,hue],i)=>{
+    STORE_CATALOG.push({ id:`${piece}-outfit-${i+1}`, kind:'outfit', piece,
+      nameAr:ar, nameEn:en, icon, hue,
+      price: PIECE_PRICE_BASE[piece] + i*PIECE_PRICE_STEP[piece], ability:null });
+  });
+}
+STORE_CATALOG.push(
+  {id:'p-ability-sideways',kind:'outfit',piece:'p',nameAr:'جناح الريح',nameEn:'Wind Wing',icon:'🪽',hue:95,price:3000,ability:'sideways'},
+  {id:'p-ability-jumper',kind:'outfit',piece:'p',nameAr:'النطاط الأسطوري',nameEn:'Legendary Jumper',icon:'🦘',hue:35,price:4500,ability:'jumper'},
+  {id:'p-ability-backward',kind:'outfit',piece:'p',nameAr:'المتراجع الغامض',nameEn:'Shadow Retreat',icon:'🌙',hue:280,price:6000,ability:'backward'},
+  {id:'k-ability-cloak',kind:'outfit',piece:'k',nameAr:'عباءة الملوك',nameEn:'Royal Cloak',icon:'🧥',hue:265,price:2500,ability:'cloak'},
+  {id:'k-ability-shield',kind:'outfit',piece:'k',nameAr:'درع العرش',nameEn:'Throne Shield',icon:'🛡️',hue:45,price:4000,ability:'kingShieldOutfit'},
+  {id:'k-ability-swap',kind:'outfit',piece:'k',nameAr:'مرآة الملك',nameEn:'King Mirror',icon:'🪞',hue:185,price:5000,ability:'kingSwap'},
+);
+[['سجادة ملكية','Royal Carpet','🏵️',45,500],['نجوم الليل','Night Stars','✨',250,800],
+ ['أمواج البحر','Sea Waves','🌊',200,1000],['لهب ذهبي','Golden Flame','🔥',25,1300],
+ ['حديقة زمردية','Emerald Garden','🌿',140,1600],['تاج متوهج','Glowing Crown','👑',48,1900],
+ ['مجرة بنفسجية','Purple Galaxy','🌌',275,2200],['عرش الأسطورة','Legend Throne','🏆',42,2500],
+].forEach(([ar,en,icon,hue,price],i)=>STORE_CATALOG.push({
+  id:`decor-${i+1}`,kind:'decor',piece:'decor',nameAr:ar,nameEn:en,icon,hue,price,ability:null}));
+const storeItem = (id) => STORE_CATALOG.find((x)=>x.id===id) || null;
+const MODE_POINTS = { dice:2, classic:5, koth:8, threecheck:8, chess960:10, cards:15 };
+const OPPONENT_POINTS = { friend:20, beginner:5, intermediate:10, advanced:15, expert:20 };
+function pointsFor(result, opponentKey, mode) {
+  const opponent = OPPONENT_POINTS[opponentKey] ?? 20;
+  const modePts = MODE_POINTS[cleanGameMode(mode)] ?? 5;
+  const winTotal = opponent + modePts;
+  const total = result==='win' ? winTotal : result==='draw' ? Math.round(winTotal/2) : 2;
+  return { total, opponent, mode: modePts, opponentKey, gameMode: cleanGameMode(mode), result };
+}
+
+/* ---- variants: King of the Hill, Three-Check, Chess960 ---- */
+function random960Arrangement() {
+  // Bishops on opposite colours, queen, knights, then R-K-R in the gaps.
+  const squares = new Array(8).fill(null);
+  const dark = [0, 2, 4, 6], light = [1, 3, 5, 7];
+  squares[dark[crypto.randomInt(dark.length)]] = 'b';
+  squares[light[crypto.randomInt(light.length)]] = 'b';
+  const empty = () => squares.map((v, i) => (v ? null : i)).filter((v) => v !== null);
+  let e = empty(); squares[e[crypto.randomInt(e.length)]] = 'q';
+  for (let n = 0; n < 2; n++) { e = empty(); squares[e[crypto.randomInt(e.length)]] = 'n'; }
+  e = empty(); // exactly 3 left: rook, king, rook in file order
+  squares[e[0]] = 'r'; squares[e[1]] = 'k'; squares[e[2]] = 'r';
+  return squares.join('');
+}
+function fen960(arrangement) {
+  const back = arrangement.toUpperCase(), low = arrangement.toLowerCase();
+  return `${low}/pppppppp/8/8/8/8/PPPPPPPP/${back} w - - 0 1`;
+}
+function castling960Of(arrangement) {
+  const files = 'abcdefgh';
+  const king = files[arrangement.indexOf('k')];
+  const rooks = [...arrangement].map((c, i) => (c === 'r' ? files[i] : null)).filter(Boolean);
+  return {
+    w: { king: king + '1', qRook: rooks[0] + '1', kRook: rooks[1] + '1' },
+    b: { king: king + '8', qRook: rooks[0] + '8', kRook: rooks[1] + '8' },
+  };
+}
+function freshVariant(mode, arrangement) {
+  if (!VARIANT_MODES.includes(mode)) return null;
+  if (mode === 'chess960') {
+    const arr = arrangement && /^[rnbqk]{8}$/.test(arrangement) ? arrangement : random960Arrangement();
+    return { checks: { w: 0, b: 0 }, arrangement: arr, startFen: fen960(arr), castling: castling960Of(arr) };
+  }
+  return { checks: { w: 0, b: 0 }, arrangement: null, startFen: START_FEN, castling: null };
+}
+/** Legal Chess960 castling options for `color` in this room (manual:
+ *  chess.js has no 960 castling). Canonical input: king square -> rook
+ *  square (UCI960 style). Final squares are the classic ones. */
+function castling960Moves(room, color) {
+  if (room.gameMode !== 'chess960' || !room.variant || !room.variant.castling) return [];
+  const rights = room.variant.castling[color];
+  if (!rights || !rights.king) return [];
+  const map = boardMap(room.fen);
+  const rank = color === 'w' ? '1' : '8';
+  const kingSq = kingSquareOf(map, color);
+  if (!kingSq || kingSq !== rights.king) return [];
+  if (isSquareAttacked(map, kingSq, other(color))) return [];
+  const out = [];
+  for (const side of ['k', 'q']) {
+    const rookSq = side === 'k' ? rights.kRook : rights.qRook;
+    if (!rookSq) continue;
+    const rook = map[rookSq];
+    if (!rook || rook.type !== 'r' || rook.color !== color) continue;
+    const kingTo = (side === 'k' ? 'g' : 'c') + rank;
+    const rookTo = (side === 'k' ? 'f' : 'd') + rank;
+    const between = (a, b) => {
+      const [x1] = sqXY(a), [x2] = sqXY(b), list = [];
+      for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) list.push('abcdefgh'[x] + rank);
+      return list;
+    };
+    const mustBeEmpty = new Set([...between(kingSq, kingTo), ...between(rookSq, rookTo)]);
+    mustBeEmpty.delete(kingSq); mustBeEmpty.delete(rookSq);
+    if ([...mustBeEmpty].some((sq) => map[sq])) continue;
+    // King may not pass through an attacked square.
+    if (between(kingSq, kingTo).some((sq) => isSquareAttacked(map, sq, other(color)))) continue;
+    out.push({ from: kingSq, to: rookSq, kingTo, rookTo, side, color, piece: 'k', flags: side, san: side === 'k' ? 'O-O' : 'O-O-O' });
+  }
+  return out;
+}
+function strip960Rights(room, color, move, capturedSquare) {
+  if (room.gameMode !== 'chess960' || !room.variant || !room.variant.castling) return;
+  for (const c of ['w', 'b']) {
+    const r = room.variant.castling[c];
+    if (!r) continue;
+    if (c === color && move.piece === 'k') { r.king = null; r.kRook = null; r.qRook = null; continue; }
+    if (r.kRook && (move.from === r.kRook || capturedSquare === r.kRook)) r.kRook = null;
+    if (r.qRook && (move.from === r.qRook || capturedSquare === r.qRook)) r.qRook = null;
+  }
+}
 function freshDice() {
   return { phase: 'awaiting_roll', turnColor: 'w', value: null, remaining: 0, rollId: 0 };
 }
@@ -188,7 +338,7 @@ function ensureRoomFields(room) {
       : null;
     const lc = room.cards.lastChance;
     room.cards.lastChance = lc && ['w', 'b'].includes(lc.color)
-      ? { color: lc.color, via: lc.via === 'shield' ? 'shield' : 'card', card: CARD_TYPES.includes(lc.card) ? lc.card : null }
+      ? { color: lc.color, via: ['shield','outfit'].includes(lc.via) ? lc.via : 'card', card: CARD_TYPES.includes(lc.card) ? lc.card : null }
       : null;
   } else {
     room.cards = null;
@@ -210,9 +360,34 @@ function ensureRoomFields(room) {
   if (!room.positionCounts || typeof room.positionCounts !== 'object') {
     room.positionCounts = { [positionKey(room.fen, room.cards?.effects)]: 1 };
   }
+  if (VARIANT_MODES.includes(room.gameMode)) {
+    if (!room.variant || typeof room.variant !== 'object') room.variant = freshVariant(room.gameMode);
+    const chk = room.variant.checks && typeof room.variant.checks === 'object' ? room.variant.checks : {};
+    room.variant.checks = { w: Math.max(0, Math.min(3, Number(chk.w) || 0)), b: Math.max(0, Math.min(3, Number(chk.b) || 0)) };
+    if (room.gameMode === 'chess960') {
+      if (!/^[rnbqk]{8}$/.test(room.variant.arrangement || '')) {
+        // Recover arrangement from the back rank if possible.
+        const back = (room.fen.split(' ')[0].split('/')[7] || '').toLowerCase();
+        room.variant.arrangement = /^[rnbqk]{8}$/.test(back) ? back : random960Arrangement();
+      }
+      if (!room.variant.startFen) room.variant.startFen = fen960(room.variant.arrangement);
+      if (!room.variant.castling || typeof room.variant.castling !== 'object') {
+        room.variant.castling = castling960Of(room.variant.arrangement);
+      }
+    } else if (!room.variant.startFen) room.variant.startFen = START_FEN;
+  } else {
+    room.variant = null;
+  }
+  if (typeof room.ratedSettled !== 'boolean') room.ratedSettled = room.status === 'finished';
   if (!Number.isFinite(room.turnSeq)) room.turnSeq = 0;
   if (!Array.isArray(room.chat)) room.chat = [];
-  room.chat = room.chat.filter((m) => m && ['w', 'b'].includes(m.color) && typeof m.text === 'string').slice(-50);
+  room.chat = room.chat.filter((m) => m && (['w', 'b'].includes(m.color) || m.role === 'spectator') && typeof m.text === 'string').slice(-50);
+  if (!['normal', 'tournament'].includes(room.kind)) room.kind = 'normal';
+  if (!Array.isArray(room.spectators)) room.spectators = [];
+  room.spectators = room.spectators.filter((x) => x && x.tokenHash).slice(-100);
+  if (!room.pointsAward || typeof room.pointsAward !== 'object') room.pointsAward = null;
+  if (!room.kingEscape || !['w','b'].includes(room.kingEscape.color)) room.kingEscape = null;
+  for (const c of ['w','b']) if (room.seats && room.seats[c]) ensureSeatFields(room.seats[c]);
   return room;
 }
 function chessOf(room) {
@@ -694,6 +869,15 @@ function enterMateFlow(room, color) {
   room.cards.turnColor = color;
   room.cards.remaining = 0;
   if (room.clock) room.clock.running = null;
+  if (kingShieldOutfitAvailable(room, color) && safeKingSquares(room.fen, color).length) {
+    room.seats[color].kingAbilityUsed = true;
+    room.cards.phase = 'king_escape';
+    room.cards.card = 'kingShield'; room.cards.originalCard = 'kingShield';
+    room.cards.converted = false; room.cards.target = null; room.cards.targets = null;
+    room.cards.lastChance = { color, via: 'outfit', card: 'kingShield' };
+    room.cards.lastEvent = { type: 'kingShieldTrigger', color, outfit: true };
+    return true;
+  }
   if (room.cards.kingShield[color]) {
     room.cards.kingShield[color] = false;
     if (safeKingSquares(room.fen, color).length) {
@@ -1056,7 +1240,151 @@ function settleClock(room, now = Date.now()) {
   return snap;
 }
 
-function publicState(room, yourColor) {
+/* ---------------- accounts / Elo / leaderboard ----------------
+ * Simple in-game account: username EXACTLY 4 characters (Jawad's rule)
+ * + any simple password, no email. Passwords scrypt-hashed with salt,
+ * session tokens hashed at rest, login works from any device. */
+const AVATARS = ['♞', '♜', '♝', '♛', '♚', '🦁', '🦅', '🐺', '🔥', '⭐', '👑', '🎩'];
+const cleanAvatar = (a) => (AVATARS.includes(a) ? a : '♞');
+const normalizeUsername = (u) => typeof u === 'string' ? u.trim().replace(/\s+/g, ' ') : '';
+const validUsername = (u) => {
+  const parts = normalizeUsername(u).split(' ');
+  return parts.length === 3 && parts.every((w) => /^[\p{L}]{2,}$/u.test(w));
+};
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return salt + ':' + hash;
+}
+function verifyPassword(password, stored) {
+  try {
+    const [salt, hash] = String(stored || '').split(':');
+    if (!salt || !hash) return false;
+    const calc = crypto.scryptSync(String(password), salt, 64);
+    return crypto.timingSafeEqual(calc, Buffer.from(hash, 'hex'));
+  } catch { return false; }
+}
+function ensureUserFields(user) {
+  if (!user) return user;
+  if (!Number.isFinite(user.points)) user.points = 0;
+  if (!Array.isArray(user.owned)) user.owned = [];
+  if (!user.cosmetics || typeof user.cosmetics !== 'object') user.cosmetics = {};
+  if (!user.pointsDay || typeof user.pointsDay !== 'object') user.pointsDay = { date: '', count: 0 };
+  if (!Array.isArray(user.pointGames)) user.pointGames = [];
+  if (!Array.isArray(user.history)) user.history = [];
+  return user;
+}
+function publicUser(user) {
+  if (!user) return null;
+  ensureUserFields(user);
+  return {
+    username: user.username, avatar: user.avatar, rating: user.rating,
+    wins: user.wins, losses: user.losses, draws: user.draws,
+    games: user.wins + user.losses + user.draws, streak: user.streak || 0,
+    history: (user.history || []).slice(0, 20),
+    prefs: user.prefs || {},
+    points: user.points, owned: [...user.owned], cosmetics: { ...user.cosmetics },
+  };
+}
+function cosmeticsOfUser(user) {
+  if (!user) return {};
+  ensureUserFields(user);
+  const out = {};
+  for (const [slot, id] of Object.entries(user.cosmetics)) {
+    const item = storeItem(id);
+    if (item && user.owned.includes(id) && (item.piece === slot)) out[slot] = id;
+  }
+  return out;
+}
+function abilityOfCosmetics(cosmetics, piece) {
+  const item = cosmetics ? storeItem(cosmetics[piece]) : null;
+  return item && item.piece === piece ? item.ability : null;
+}
+function seatHasAbility(seat) {
+  if (!seat) return false;
+  return !!(abilityOfCosmetics(seat.cosmetics, 'p') || abilityOfCosmetics(seat.cosmetics, 'k'));
+}
+function awardPoints(user, breakdown) {
+  ensureUserFields(user);
+  const today = new Date().toISOString().slice(0, 10);
+  if (user.pointsDay.date !== today) user.pointsDay = { date: today, count: 0 };
+  const diminished = user.pointsDay.count >= 10;
+  const awarded = diminished ? Math.ceil(breakdown.total / 2) : breakdown.total;
+  user.pointsDay.count++;
+  user.points += awarded;
+  return { ...breakdown, awarded, diminished, balance: user.points };
+}
+function userOfToken(token) {
+  if (!token || typeof token !== 'string') return null;
+  const h = hashToken(token);
+  return store.allUsers().find((u) => (u.sessions || []).includes(h)) || null;
+}
+async function newSession(user) {
+  const token = newToken();
+  user.sessions = [...(user.sessions || []), hashToken(token)].slice(-10);
+  await store.saveUser(user);
+  return token;
+}
+function eloDelta(ratingA, ratingB, scoreA) {
+  const expected = 1 / (1 + Math.pow(10, (ratingB - ratingA) / 400));
+  return Math.round(32 * (scoreA - expected));
+}
+/** Settle rewards exactly once when a friend game finishes.
+ *  Elo: both logged in (different accounts), neither used AI toggle,
+ *  neither has an ability outfit equipped. Points (store currency):
+ *  every logged-in player earns win/draw/loss points by opponent+mode. */
+async function maybeSettleRating(room) {
+  if (room.status !== 'finished' || room.ratedSettled) return;
+  room.ratedSettled = true;
+  const sw = room.seats.w, sb = room.seats.b;
+  room.ratingChange = null;
+  room.pointsAward = null;
+  if (!sw || !sb || !room.result) return;
+  const uw = sw.account ? store.getUser(sw.account) : null;
+  const ub = sb.account ? store.getUser(sb.account) : null;
+  const scoreW = room.result.winner === 'w' ? 1 : room.result.winner === 'b' ? 0 : 0.5;
+  const sameAccount = sw.account && sb.account &&
+    sw.account.toLowerCase() === sb.account.toLowerCase();
+  const rated = !!(uw && ub && !sameAccount && !sw.aiUsed && !sb.aiUsed &&
+    !seatHasAbility(sw) && !seatHasAbility(sb));
+  let dw = 0, db = 0;
+  if (rated) {
+    dw = eloDelta(uw.rating, ub.rating, scoreW);
+    db = eloDelta(ub.rating, uw.rating, 1 - scoreW);
+    room.ratingChange = { w: dw, b: db, rated: true };
+  }
+  const awards = {};
+  const settleOne = (user, seat, oppSeat, oppUser, score, delta) => {
+    if (!user || sameAccount) return null;
+    ensureUserFields(user);
+    const oppKey = (seat.aiUsed || oppSeat.aiUsed)
+      ? cleanAiLevel(seat.aiUsed ? seat.aiLevel : oppSeat.aiLevel) : 'friend';
+    const breakdown = pointsFor(score === 1 ? 'win' : score === 0 ? 'loss' : 'draw', oppKey, room.gameMode);
+    const award = awardPoints(user, breakdown);
+    if (rated) {
+      user.rating = Math.max(100, user.rating + delta);
+      if (score === 1) { user.wins++; user.streak = (user.streak || 0) > 0 ? user.streak + 1 : 1; }
+      else if (score === 0) { user.losses++; user.streak = (user.streak || 0) < 0 ? user.streak - 1 : -1; }
+      else { user.draws++; user.streak = 0; }
+    }
+    user.history = [{
+      opponent: oppUser ? oppUser.username : (oppSeat.nickname || 'صديق'),
+      opponentAvatar: oppUser ? oppUser.avatar : (oppSeat.avatar || '♞'),
+      mode: room.gameMode,
+      result: score === 1 ? 'win' : score === 0 ? 'loss' : 'draw',
+      reason: room.result.reason, delta: rated ? delta : 0, rating: user.rating,
+      points: award.awarded, ts: Date.now(),
+    }, ...(user.history || [])].slice(0, 50);
+    return award;
+  };
+  awards.w = settleOne(uw, sw, sb, ub, scoreW, dw);
+  awards.b = settleOne(ub, sb, sw, uw, 1 - scoreW, db);
+  if (awards.w || awards.b) room.pointsAward = awards;
+  if (uw && awards.w) await store.saveUser(uw);
+  if (ub && awards.b) await store.saveUser(ub);
+}
+
+function publicState(room, yourColor, yourRole) {
   ensureRoomFields(room);
   const chess = chessOf(room);
   // Fog of War card: the fogged player's state is filtered SERVER-side.
@@ -1064,7 +1392,7 @@ function publicState(room, yourColor) {
   // removed from the FEN they receive, card targets pointing at hidden
   // pieces are dropped, and opponent move details are redacted, so the
   // hidden position never reaches their client.
-  const fogged = fogActiveFor(room, yourColor);
+  const fogged = yourRole !== 'spectator' && fogActiveFor(room, yourColor);
   let fen = chess.fen();
   let validTargets = [];
   let validPairs = [];
@@ -1107,6 +1435,20 @@ function publicState(room, yourColor) {
       validPairs,
     } : null,
     captured: JSON.parse(JSON.stringify(room.captured)),
+    variant: room.variant ? JSON.parse(JSON.stringify(room.variant)) : null,
+    ratingChange: room.ratingChange || null,
+    pointsAward: room.pointsAward || null,
+    kind: room.kind || 'normal',
+    yourRole: yourRole || (yourColor ? 'player' : null),
+    spectators: (room.spectators || []).map((x) => ({
+      name: x.name || '', avatar: x.avatar || '👀', connected: !!x.connected,
+      account: x.account || null, host: !!x.host,
+    })),
+    kingEscape: room.kingEscape ? { ...room.kingEscape, targets: safeKingSquares(room.fen, room.kingEscape.color) } : null,
+    rated: !!(room.seats.w && room.seats.b && room.seats.w.account && room.seats.b.account &&
+      room.seats.w.account.toLowerCase() !== room.seats.b.account.toLowerCase() &&
+      !room.seats.w.aiUsed && !room.seats.b.aiUsed &&
+      !seatHasAbility(room.seats.w) && !seatHasAbility(room.seats.b)),
     fen,
     pgn: fogged ? '' : pgnOf(room),
     moves: room.moves.map((m) => {
@@ -1131,11 +1473,22 @@ function publicState(room, yourColor) {
   };
 }
 function seatView(seat) {
-  if (!seat) return { occupied: false, connected: false, nickname: '', aiOptIn: false, aiActive: false, aiLevel: 'intermediate' };
-  ensureAiFields(seat);
+  if (!seat) return { occupied: false, connected: false, nickname: '', aiOptIn: false, aiActive: false, aiLevel: 'intermediate', account: null, avatar: null, rating: null, cosmetics: {}, abilities: {}, kingAbilityUsed: false };
+  ensureSeatFields(seat);
+  const user = seat.account ? store.getUser(seat.account) : null;
   return {
-    occupied: true, connected: !!seat.connected, nickname: seat.nickname || '',
+    occupied: true, connected: !!seat.connected,
+    nickname: seat.account || seat.nickname || '',
+    account: seat.account || null,
+    avatar: user ? user.avatar : (seat.avatar || null),
+    rating: user ? user.rating : null,
     aiOptIn: seat.aiOptIn, aiActive: seat.aiActive, aiLevel: seat.aiLevel,
+    cosmetics: { ...(seat.cosmetics || {}) },
+    abilities: {
+      pawn: abilityOfCosmetics(seat.cosmetics, 'p'),
+      king: abilityOfCosmetics(seat.cosmetics, 'k'),
+    },
+    kingAbilityUsed: !!seat.kingAbilityUsed,
   };
 }
 
@@ -1148,6 +1501,67 @@ function seatView(seat) {
  *  stalemate for the next player is judged after they draw and resolve
  *  their card, because Swap/Revive may save them. The king can never be
  *  captured because every sub-move is chess.js-legal and constraint-checked. */
+
+/** Outfit ability moves (pawn + king only), server-validated. Returns
+ *  {chessAfter, move} or null. King abilities are once per game. */
+function abilityMove(room, color, input) {
+  const seat = room.seats && room.seats[color];
+  if (!seat || !/^[a-h][1-8]$/.test(input.from || '') || !/^[a-h][1-8]$/.test(input.to || '')) return null;
+  const pawnAbility = abilityOfCosmetics(seat.cosmetics, 'p');
+  const kingAbility = abilityOfCosmetics(seat.cosmetics, 'k');
+  if (!pawnAbility && !kingAbility) return null;
+  const map = boardMap(room.fen);
+  const piece = map[input.from];
+  if (!piece || piece.color !== color) return null;
+  const effects = room.gameMode === 'cards' && room.cards ? room.cards.effects : [];
+  if (effects.some((e) => e.kind === 'freeze' && e.square === input.from)) return null;
+  const [fx, fy] = sqXY(input.from), [tx, ty] = sqXY(input.to);
+  const dx = tx - fx, dy = ty - fy;
+  const dest = map[input.to];
+  const dir = color === 'w' ? 1 : -1;
+  let ability = null, captured = null;
+  if (piece.type === 'p' && pawnAbility) {
+    if (pawnAbility === 'sideways' && dy === 0 && Math.abs(dx) === 1 && !dest) ability = 'sideways';
+    else if (pawnAbility === 'jumper' && dx === 0 && dy === 2 * dir && !dest &&
+      map[xySq(fx, fy + dir)]) ability = 'jumper';
+    else if (pawnAbility === 'backward' && Math.abs(dx) === 1 && dy === -dir &&
+      dest && dest.color !== color && dest.type !== 'k' &&
+      !effects.some((e) => e.kind === 'shield' && e.square === input.to)) {
+      ability = 'backward'; captured = dest.type;
+    }
+  } else if (piece.type === 'k' && kingAbility && !seat.kingAbilityUsed) {
+    if (kingAbility === 'cloak' && Math.max(Math.abs(dx), Math.abs(dy)) === 2 && !dest) ability = 'cloak';
+    else if (kingAbility === 'kingSwap' && dest && dest.color === color && dest.type !== 'k') ability = 'kingSwap';
+  }
+  if (!ability) return null;
+  const trial = { ...map };
+  if (ability === 'kingSwap') { trial[input.from] = dest; trial[input.to] = piece; }
+  else { delete trial[input.from]; trial[input.to] = piece; }
+  let castling = room.fen.split(' ')[2];
+  const rookRights = { a1: 'Q', h1: 'K', a8: 'q', h8: 'k' };
+  if (piece.type === 'k') castling = removeCastlingRights(castling, color === 'w' ? 'KQ' : 'kq');
+  for (const sq of [input.from, input.to]) if (rookRights[sq]) castling = removeCastlingRights(castling, rookRights[sq]);
+  const fenAfter = fenFromBoard(trial, room.fen, {
+    turn: other(color), castling, enPassant: '-',
+    halfmove: piece.type === 'p' || captured ? 0 : Number(room.fen.split(' ')[4] || 0) + 1,
+    fullmove: Number(room.fen.split(' ')[5] || 1) + (color === 'b' ? 1 : 0),
+  });
+  if (isCheckFor(fenAfter, color)) return null;
+  if (ability === 'cloak' || ability === 'kingSwap') seat.kingAbilityUsed = true;
+  const glyph = { p: '♟', k: '♚' }[piece.type];
+  return {
+    chessAfter: new Chess(fenAfter),
+    move: { color, piece: piece.type, from: input.from, to: input.to,
+      san: `${glyph}${input.from}-${input.to}✨`, flags: 'ability',
+      captured, promotion: null, ability },
+  };
+}
+function kingShieldOutfitAvailable(room, color) {
+  const seat = room.seats && room.seats[color];
+  return !!(seat && !seat.kingAbilityUsed &&
+    abilityOfCosmetics(seat.cosmetics, 'k') === 'kingShieldOutfit');
+}
+
 function applyMove(room, color, input) {
   ensureRoomFields(room);
   let chess = chessOf(room);
@@ -1160,7 +1574,46 @@ function applyMove(room, color, input) {
   const allowed = constrainedMoves(chess, effects);
   const wanted = allowed.find((m) => m.from === input.from && m.to === input.to &&
     (m.promotion || undefined) === (input.promotion || undefined));
-  if (!wanted) return null;
+  // Chess960 castling: king -> own rook square (or king -> g/c file).
+  if (!wanted && room.gameMode === 'chess960') {
+    const castle = castling960Moves(room, color).find((m) =>
+      m.from === input.from && (m.to === input.to || m.kingTo === input.to));
+    if (!castle) return null;
+    const map = boardMap(room.fen);
+    const rank = color === 'w' ? '1' : '8';
+    delete map[castle.from]; delete map[castle.to];
+    map[castle.kingTo] = { type: 'k', color };
+    map[castle.rookTo] = { type: 'r', color };
+    const half = Number(room.fen.split(' ')[4] || 0) + 1;
+    const full = Number(room.fen.split(' ')[5] || 1) + (color === 'b' ? 1 : 0);
+    const fenAfter = fenFromBoard(map, room.fen, {
+      turn: opp, castling: '-', enPassant: '-', halfmove: half, fullmove: full,
+    });
+    const chessAfter = new Chess(fenAfter);
+    const oppInCheck = chessAfter.inCheck();
+    const oppLegal = chessAfter.moves().length;
+    const san = castle.san + (oppInCheck ? (oppLegal === 0 ? '#' : '+') : '');
+    const move = { color, piece: 'k', from: castle.from, to: castle.kingTo, san, flags: castle.side, captured: null, promotion: null, castle960: castle.side };
+    room.fen = fenAfter;
+    strip960Rights(room, color, move, null);
+    const key = positionKey(room.fen, null);
+    room.positionCounts[key] = (room.positionCounts[key] || 0) + 1;
+    let result = null;
+    if (oppInCheck && oppLegal === 0) result = { winner: color, reason: 'checkmate' };
+    else if (chessAfter.isInsufficientMaterial()) result = { winner: null, reason: 'insufficient' };
+    else if (room.positionCounts[key] >= 3) result = { winner: null, reason: 'threefold' };
+    else if (!oppInCheck && oppLegal === 0) result = { winner: null, reason: 'stalemate' };
+    room.moves.push({ kind: 'move', color, from: move.from, to: move.to, san, promotion: null, captured: null, diceValue: null, card: null, turnSeq: room.turnSeq, turnEnded: true, castle960: castle.side });
+    if (result) {
+      room.status = 'finished'; room.result = result;
+      if (room.clock) room.clock.running = null;
+    } else if (room.clock && room.clock.initialMs) {
+      room.clock.running = opp; room.clock.lastTickAt = Date.now();
+    }
+    return move;
+  }
+  const abilityResult = !wanted ? abilityMove(room, color, input) : null;
+  if (!wanted && !abilityResult) return null;
 
   // Freeze-rescue lift: the checking piece is frozen, so this turn's moves
   // are generated/applied on a board without it, then it is put back.
@@ -1171,7 +1624,10 @@ function applyMove(room, color, input) {
   const liftActive = liftAttackers.length > 0 &&
     liftAttackers.length === attackerSquares(chess.fen(), color).length;
   let move;
-  if (liftActive) {
+  if (abilityResult) {
+    chess = abilityResult.chessAfter;
+    move = abilityResult.move;
+  } else if (liftActive) {
     const map = boardMap(chess.fen());
     const lifted = {};
     for (const sq of liftAttackers) { lifted[sq] = map[sq]; delete map[sq]; }
@@ -1304,14 +1760,31 @@ function applyMove(room, color, input) {
   if (!result && !isCards && turnEnded && !oppInCheck && oppLegal === 0) {
     result = { winner: null, reason: 'stalemate' };
   }
+  // Variants: King of the Hill / Three-Check win conditions.
+  if (room.gameMode === 'koth' && move.piece === 'k' && CENTER_SQUARES.includes(landedSquare)) {
+    result = { winner: color, reason: 'koth' };
+  }
+  if (room.gameMode === 'threecheck' && oppInCheck && room.variant) {
+    room.variant.checks[color] = Math.min(3, (room.variant.checks[color] || 0) + 1);
+    if (room.variant.checks[color] >= 3) result = { winner: color, reason: 'threecheck' };
+  }
+  if (room.gameMode === 'chess960') strip960Rights(room, color, move, capturedSquareOf(move));
 
+  if (!isCards && result && result.reason === 'checkmate' &&
+      kingShieldOutfitAvailable(room, opp) && safeKingSquares(chess.fen(), opp).length) {
+    room.seats[opp].kingAbilityUsed = true;
+    room.kingEscape = { color: opp, via: 'outfit' };
+    result = null;
+    turnEnded = true;
+    remainingAfter = 0;
+  }
   room.moves.push({
     kind: 'move', color, from: move.from, to: move.to, san: move.san,
     promotion: move.promotion || null, captured: move.captured || null,
     diceValue,
     card: isCards ? room.cards.card : null,
     turnSeq: room.turnSeq, turnEnded,
-    ...(portalTo ? { portalTo } : {}),
+    ...(portalTo ? { portalTo } : {}), ...(move.ability ? { ability: move.ability } : {}),
   });
 
   if (result) {
@@ -1328,7 +1801,7 @@ function applyMove(room, color, input) {
       room.dice.remaining = 0;
       room.dice.turnColor = opp;
       if (room.clock && room.clock.initialMs) {
-        room.clock.running = opp;
+        room.clock.running = room.kingEscape ? null : opp;
         room.clock.lastTickAt = Date.now();
       }
     } else if (isCards) {
@@ -1336,7 +1809,7 @@ function applyMove(room, color, input) {
       // the King Shield / last-chance flow if the next player is mated.
       advanceCardsTurn(room, color, oppInCheck);
     } else if (room.clock && room.clock.initialMs) {
-      room.clock.running = opp;
+      room.clock.running = room.kingEscape ? null : opp;
       room.clock.lastTickAt = Date.now();
     }
   } else if (room.clock && room.clock.initialMs) {
@@ -1363,7 +1836,7 @@ app.use(helmet({
     },
   },
 }));
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '2mb' }));
 
 const vendor = (rel) => path.join(__dirname, 'node_modules', rel);
 app.get('/vendor/chess.js', (req, res) => res.set('Cache-Control', NO_CACHE).sendFile(vendor('chess.js/dist/esm/chess.js')));
@@ -1386,6 +1859,170 @@ app.get('/manifest.webmanifest', (req, res) => {
 app.get('/sw.js', (req, res) => {
   res.type('application/javascript').set('Cache-Control', NO_CACHE)
     .sendFile(path.join(__dirname, 'public', 'sw.js'));
+});
+/* ---- account API (three-name username + simple password) ---- */
+app.post('/api/auth/register', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  if (rateLimited(req.ip || 'unknown', 'register', IS_TEST ? 500 : 20)) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
+  const username = normalizeUsername(req.body?.username);
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!validUsername(username)) return res.status(400).json({ ok: false, error: 'USERNAME_NOT_THREE_NAMES' });
+  if (!password || password.length > 64) return res.status(400).json({ ok: false, error: 'PASSWORD_INVALID' });
+  if (store.getUser(username)) return res.status(409).json({ ok: false, error: 'USERNAME_TAKEN' });
+  const user = {
+    username, passHash: hashPassword(password), avatar: cleanAvatar(req.body?.avatar),
+    rating: 1200, wins: 0, losses: 0, draws: 0, streak: 0, history: [], sessions: [], prefs: {},
+    points: 0, owned: [], cosmetics: {}, pointsDay: { date: '', count: 0 }, pointGames: [],
+    createdAt: Date.now(),
+  };
+  await store.saveUser(user);
+  const token = await newSession(user);
+  res.json({ ok: true, token, user: publicUser(user) });
+});
+app.post('/api/auth/login', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  if (rateLimited(req.ip || 'unknown', 'login', IS_TEST ? 500 : 30)) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
+  const username = normalizeUsername(req.body?.username);
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const user = store.getUser(username);
+  if (!user || !verifyPassword(password, user.passHash)) {
+    return res.status(401).json({ ok: false, error: 'BAD_CREDENTIALS' });
+  }
+  const token = await newSession(user);
+  res.json({ ok: true, token, user: publicUser(user) });
+});
+const bearerUser = (req) => userOfToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+app.get('/api/auth/me', (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const user = bearerUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'NOT_LOGGED_IN' });
+  res.json({ ok: true, user: publicUser(user) });
+});
+app.post('/api/auth/logout', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const user = bearerUser(req);
+  if (user) {
+    const h = hashToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+    user.sessions = (user.sessions || []).filter((x) => x !== h);
+    await store.saveUser(user);
+  }
+  res.json({ ok: true });
+});
+app.post('/api/auth/prefs', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const user = bearerUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'NOT_LOGGED_IN' });
+  const prefs = {};
+  for (const k of ['theme', 'pieceSet', 'sound']) {
+    if (typeof req.body?.[k] === 'string' || typeof req.body?.[k] === 'boolean') prefs[k] = req.body[k];
+  }
+  if (req.body?.avatar !== undefined) user.avatar = cleanAvatar(req.body.avatar);
+  user.prefs = { ...(user.prefs || {}), ...prefs };
+  await store.saveUser(user);
+  res.json({ ok: true, user: publicUser(user) });
+});
+app.get('/api/leaderboard', (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const players = store.allUsers()
+    .map((u) => ({ username: u.username, avatar: u.avatar, rating: u.rating, points: ensureUserFields(u).points, wins: u.wins, losses: u.losses, draws: u.draws, games: u.wins + u.losses + u.draws }))
+    .sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.username.localeCompare(b.username))
+    .slice(0, 50);
+  res.json({ ok: true, appVersion: APP_VERSION, players });
+});
+
+/* ---- store / points / backup / video slot ---- */
+app.get('/api/store/catalog', (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  res.json({ ok: true, appVersion: APP_VERSION, items: STORE_CATALOG,
+    modePoints: MODE_POINTS, opponentPoints: OPPONENT_POINTS });
+});
+app.post('/api/store/buy', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const user = bearerUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'NOT_LOGGED_IN' });
+  ensureUserFields(user);
+  const item = storeItem(String(req.body?.itemId || ''));
+  if (!item) return res.status(404).json({ ok: false, error: 'ITEM_NOT_FOUND' });
+  if (user.owned.includes(item.id)) return res.json({ ok: true, alreadyOwned: true, user: publicUser(user) });
+  if (user.points < item.price) return res.status(400).json({ ok: false, error: 'INSUFFICIENT_POINTS', points: user.points, price: item.price });
+  user.points -= item.price;
+  user.owned.push(item.id);
+  await store.saveUser(user);
+  res.json({ ok: true, item, user: publicUser(user) });
+});
+app.post('/api/store/equip', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const user = bearerUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'NOT_LOGGED_IN' });
+  ensureUserFields(user);
+  const slot = String(req.body?.slot || '');
+  const itemId = req.body?.itemId ? String(req.body.itemId) : null;
+  if (!['p','n','b','r','q','k','decor'].includes(slot)) return res.status(400).json({ ok: false, error: 'BAD_SLOT' });
+  if (!itemId) { delete user.cosmetics[slot]; await store.saveUser(user); return res.json({ ok: true, user: publicUser(user) }); }
+  const item = storeItem(itemId);
+  if (!item || item.piece !== slot) return res.status(404).json({ ok: false, error: 'ITEM_NOT_FOUND' });
+  if (!user.owned.includes(itemId)) return res.status(403).json({ ok: false, error: 'NOT_OWNED' });
+  user.cosmetics[slot] = itemId;
+  await store.saveUser(user);
+  res.json({ ok: true, user: publicUser(user) });
+});
+app.post('/api/points/computer', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const user = bearerUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'NOT_LOGGED_IN' });
+  ensureUserFields(user);
+  const gameId = String(req.body?.gameId || '').slice(0, 80);
+  if (!gameId) return res.status(400).json({ ok: false, error: 'BAD_GAME' });
+  if (user.pointGames.includes(gameId)) return res.json({ ok: true, duplicate: true, user: publicUser(user) });
+  const result = ['win','draw','loss'].includes(req.body?.result) ? req.body.result : null;
+  if (!result) return res.status(400).json({ ok: false, error: 'BAD_RESULT' });
+  const level = cleanAiLevel(req.body?.level);
+  const award = awardPoints(user, pointsFor(result, level, req.body?.mode));
+  user.pointGames = [...user.pointGames, gameId].slice(-200);
+  user.history = [{ opponent: 'الكمبيوتر', opponentAvatar: '🤖', mode: cleanGameMode(req.body?.mode),
+    result, reason: 'computer', delta: 0, rating: user.rating, points: award.awarded, ts: Date.now() },
+    ...(user.history || [])].slice(0, 50);
+  await store.saveUser(user);
+  res.json({ ok: true, award, user: publicUser(user) });
+});
+function adminAuthorized(req) {
+  const secret = process.env.ADMIN_SECRET || '';
+  if (!secret) return false;
+  const given = String(req.headers['x-admin-secret'] || '');
+  const a = Buffer.from(given), b = Buffer.from(secret);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+app.get('/api/admin/export-users', (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  if (!process.env.ADMIN_SECRET) return res.status(404).json({ ok: false, error: 'NOT_FOUND' });
+  if (rateLimited(req.ip || 'unknown', 'admin', 10)) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
+  if (!adminAuthorized(req)) return res.status(403).json({ ok: false, error: 'FORBIDDEN' });
+  res.json({ ok: true, exportedAt: new Date().toISOString(), appVersion: APP_VERSION,
+    users: store.allUsers().map((u) => ensureUserFields({ ...u })) });
+});
+app.post('/api/admin/import-users', async (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  if (!process.env.ADMIN_SECRET) return res.status(404).json({ ok: false, error: 'NOT_FOUND' });
+  if (rateLimited(req.ip || 'unknown', 'admin', 10)) return res.status(429).json({ ok: false, error: 'RATE_LIMITED' });
+  if (!adminAuthorized(req)) return res.status(403).json({ ok: false, error: 'FORBIDDEN' });
+  const users = Array.isArray(req.body?.users) ? req.body.users : null;
+  if (!users || users.length > 5000) return res.status(400).json({ ok: false, error: 'BAD_BACKUP' });
+  let imported = 0;
+  for (const raw of users) {
+    if (!raw || typeof raw.username !== 'string' || typeof raw.passHash !== 'string') continue;
+    const user = ensureUserFields({ ...raw, username: normalizeUsername(raw.username) || raw.username,
+      rating: Number(raw.rating) || 1200, wins: Number(raw.wins) || 0,
+      losses: Number(raw.losses) || 0, draws: Number(raw.draws) || 0,
+      sessions: Array.isArray(raw.sessions) ? raw.sessions : [] });
+    await store.saveUser(user);
+    imported++;
+  }
+  res.json({ ok: true, imported });
+});
+app.get('/api/video-status', (req, res) => {
+  res.set('Cache-Control', NO_CACHE);
+  const file = path.join(__dirname, 'public', 'video', 'how-to-play.mp4');
+  res.json({ ok: true, available: fs.existsSync(file), url: '/video/how-to-play.mp4' });
 });
 app.use(express.static(path.join(__dirname, 'public'), {
   // HTML/JS/CSS/SW/manifest must never be served stale: an old app.js
@@ -1427,10 +2064,11 @@ function withRoom(code, fn) {
 
 async function broadcast(room) {
   const sockets = await io.in(room.code).fetchSockets();
-  for (const s of sockets) s.emit('state', publicState(room, s.data.color));
+  for (const s of sockets) s.emit('state', publicState(room, s.data.color, s.data.role));
 }
 async function persistAndBroadcast(room) {
   room.updatedAt = Date.now();
+  await maybeSettleRating(room);
   await store.save(room);
   await broadcast(room);
 }
@@ -1442,6 +2080,32 @@ function seatOfToken(room, token) {
   if (room.seats.b && room.seats.b.tokenHash === h) return 'b';
   return null;
 }
+function actorOfToken(room, token) {
+  const color = seatOfToken(room, token);
+  if (color) return { role: 'player', color };
+  if (!token) return null;
+  const h = hashToken(token);
+  const spec = (room.spectators || []).find((x) => x.tokenHash === h);
+  return spec ? { role: 'spectator', color: null, spectator: spec } : null;
+}
+function makeSeat(token, payload, socketId) {
+  const accountUser = userOfToken(payload.accountToken);
+  return { tokenHash: hashToken(token),
+    nickname: accountUser ? accountUser.username : cleanNickname(payload.nickname),
+    account: accountUser ? accountUser.username : null,
+    avatar: accountUser ? accountUser.avatar : null,
+    cosmetics: cosmeticsOfUser(accountUser),
+    kingAbilityUsed: false,
+    aiUsed: false, connected: true, socketId, ...aiFields(payload) };
+}
+function makeSpectator(token, payload, socketId, host) {
+  const accountUser = userOfToken(payload.accountToken);
+  return { tokenHash: hashToken(token),
+    name: accountUser ? accountUser.username : (cleanNickname(payload.nickname) || 'مشاهد'),
+    account: accountUser ? accountUser.username : null,
+    avatar: accountUser ? accountUser.avatar : '👀',
+    host: !!host, connected: true, socketId };
+}
 const err = (ack, error) => { if (typeof ack === 'function') ack({ ok: false, error }); };
 const ok = (ack, data) => { if (typeof ack === 'function') ack({ ok: true, ...data }); };
 
@@ -1452,25 +2116,36 @@ io.on('connection', (socket) => {
     try {
       if (rateLimited(ip, 'create', IS_TEST ? 500 : 20)) return err(ack, 'RATE_LIMITED');
       const clockSec = ALLOWED_CLOCKS.includes(Number(payload.timeControl)) ? Number(payload.timeControl) : 0;
+      const tournament = payload.tournament === true;
       let color = payload.color === 'b' ? 'b' : payload.color === 'random' ? (crypto.randomBytes(1)[0] % 2 ? 'b' : 'w') : 'w';
       const code = newCode();
       const token = newToken();
       const gameMode = cleanGameMode(payload.gameMode);
+      const variant = freshVariant(gameMode, IS_TEST ? payload.testArrangement : null);
+      const startFen = variant ? variant.startFen : START_FEN;
       const room = {
         code, createdAt: Date.now(), updatedAt: Date.now(),
+        kind: tournament ? 'tournament' : 'normal', spectators: [],
         status: 'waiting', moves: [], version: 0,
-        gameMode, fen: START_FEN, dice: gameMode === 'dice' ? freshDice() : null,
+        gameMode, fen: startFen, variant, ratedSettled: false, ratingChange: null, pointsAward: null,
+        dice: gameMode === 'dice' ? freshDice() : null,
         cards: gameMode === 'cards' ? freshCards() : null, captured: freshCaptured(),
-        turnSeq: 0, positionCounts: { [positionKey(START_FEN)]: 1 },
+        turnSeq: 0, positionCounts: { [positionKey(startFen)]: 1 },
         seats: { w: null, b: null }, chat: [],
         result: null, drawOffer: null, rematchOffer: null,
-        processedMoveIds: [],
+        processedMoveIds: [], kingEscape: null,
         clock: { initialMs: clockSec * 1000, whiteMs: clockSec * 1000, blackMs: clockSec * 1000, running: null, lastTickAt: null },
       };
-      room.seats[color] = { tokenHash: hashToken(token), nickname: cleanNickname(payload.nickname), connected: true, socketId: socket.id, ...aiFields(payload) };
+      let role = 'player';
+      if (tournament) {
+        role = 'spectator'; color = null;
+        room.spectators.push(makeSpectator(token, payload, socket.id, true));
+      } else {
+        room.seats[color] = makeSeat(token, payload, socket.id);
+      }
       await store.save(room);
-      socket.join(code); socket.data.code = code; socket.data.color = color;
-      ok(ack, { code, token, color, state: publicState(room, color) });
+      socket.join(code); socket.data.code = code; socket.data.color = color; socket.data.role = role;
+      ok(ack, { code, token, color, role, state: publicState(room, color, role) });
     } catch (e) { console.error(e); err(ack, 'SERVER_ERROR'); }
   });
 
@@ -1481,43 +2156,65 @@ io.on('connection', (socket) => {
       await withRoom(code, async () => {
         const room = store.get(code);
         if (!room) return err(ack, 'ROOM_NOT_FOUND');
-        ensureRoomFields(room); // gameMode was fixed by the creator; joiners cannot change it
-        let color = seatOfToken(room, payload.token);
+        ensureRoomFields(room);
+        const actor = actorOfToken(room, payload.token);
+        let color = actor ? actor.color : null;
+        let role = actor ? actor.role : null;
         let token = payload.token;
-        if (!color) {
+        if (!actor) {
           if (rateLimited(ip, 'join', IS_TEST ? 500 : 40)) return err(ack, 'RATE_LIMITED');
-          color = !room.seats.w ? 'w' : !room.seats.b ? 'b' : null;
-          if (!color) return err(ack, 'ROOM_FULL');
           token = newToken();
-          room.seats[color] = { tokenHash: hashToken(token), nickname: cleanNickname(payload.nickname), connected: true, socketId: socket.id, ...aiFields(payload) };
+          const wantSpectate = payload.spectate === true;
+          color = !wantSpectate ? (!room.seats.w ? 'w' : !room.seats.b ? 'b' : null) : null;
+          if (color) {
+            role = 'player';
+            room.seats[color] = makeSeat(token, payload, socket.id);
+          } else if (wantSpectate || room.kind === 'tournament') {
+            role = 'spectator'; color = null;
+            room.spectators.push(makeSpectator(token, payload, socket.id, false));
+          } else return err(ack, 'ROOM_FULL');
+        } else if (role === 'spectator') {
+          actor.spectator.connected = true;
+          actor.spectator.socketId = socket.id;
+          const accountUser = userOfToken(payload.accountToken);
+          if (accountUser) { actor.spectator.account = accountUser.username; actor.spectator.name = accountUser.username; actor.spectator.avatar = accountUser.avatar; }
         } else {
           room.seats[color].connected = true;
           room.seats[color].socketId = socket.id;
-          ensureAiFields(room.seats[color]);
+          ensureSeatFields(room.seats[color]);
           if (payload.nickname) room.seats[color].nickname = cleanNickname(payload.nickname);
-          // Opting in from the join screen also applies when reclaiming a seat.
           if (payload.aiOptIn === true) room.seats[color].aiOptIn = true;
           if (payload.aiLevel !== undefined) room.seats[color].aiLevel = cleanAiLevel(payload.aiLevel);
+          const accountUser = userOfToken(payload.accountToken);
+          if (accountUser) {
+            room.seats[color].account = accountUser.username;
+            room.seats[color].avatar = accountUser.avatar;
+            room.seats[color].nickname = accountUser.username;
+            room.seats[color].cosmetics = cosmeticsOfUser(accountUser);
+          }
         }
         if (room.seats.w && room.seats.b && room.status === 'waiting') {
           room.status = 'active';
           if (room.clock.initialMs) { room.clock.running = 'w'; room.clock.lastTickAt = Date.now(); }
         }
-        socket.join(code); socket.data.code = code; socket.data.color = color;
+        socket.join(code); socket.data.code = code; socket.data.color = color; socket.data.role = role;
+        room.version++;
         await persistAndBroadcast(room);
-        ok(ack, { code, token, color, state: publicState(room, color) });
+        ok(ack, { code, token, color, role, state: publicState(room, color, role) });
       });
     } catch (e) { console.error(e); err(ack, 'SERVER_ERROR'); }
   });
 
-  async function authed(payload, ack, fn) {
+  async function authed(payload, ack, fn, opts = {}) {
     const code = String(payload.code || socket.data.code || '').toUpperCase();
     await withRoom(code, async () => {
       const room = store.get(code);
       if (!room) return err(ack, 'ROOM_NOT_FOUND');
-      const color = seatOfToken(room, payload.token);
-      if (!color) return err(ack, 'NOT_A_PLAYER');
-      await fn(room, color);
+      ensureRoomFields(room);
+      const actor = actorOfToken(room, payload.token);
+      if (!actor) return err(ack, 'NOT_A_PLAYER');
+      if (actor.role === 'spectator' && !opts.spectator) return err(ack, 'SPECTATOR_CANNOT_PLAY');
+      await fn(room, actor.color, actor);
     }).catch((e) => { console.error(e); err(ack, 'SERVER_ERROR'); });
   }
 
@@ -1528,6 +2225,23 @@ io.on('connection', (socket) => {
     }
     if (room.status !== 'active') return err(ack, 'GAME_NOT_ACTIVE');
     ensureRoomFields(room);
+    if (room.kingEscape) {
+      if (room.kingEscape.color !== color) return err(ack, 'NOT_YOUR_TURN');
+      const target = String(payload.to || '');
+      if (!safeKingSquares(room.fen, color).includes(target)) return err(ack, 'ILLEGAL_MOVE');
+      const map = boardMap(room.fen);
+      const kingSq = kingSquareOf(map, color);
+      const trial = { ...map }; delete trial[kingSq]; trial[target] = { type: 'k', color };
+      let castling = removeCastlingRights(room.fen.split(' ')[2], color === 'w' ? 'KQ' : 'kq');
+      room.fen = fenFromBoard(trial, room.fen, { turn: color, castling, enPassant: '-' });
+      room.moves.push({ kind: 'move', color, from: kingSq, to: target, san: `♚${kingSq}-${target}🛡️`, promotion: null, captured: null, diceValue: null, card: null, turnSeq: room.turnSeq, turnEnded: false, ability: 'kingShieldOutfit' });
+      room.kingEscape = null;
+      if (room.gameMode === 'dice') { room.dice.phase = 'awaiting_roll'; room.dice.turnColor = color; room.dice.remaining = 0; room.dice.value = null; }
+      if (room.clock && room.clock.initialMs) { room.clock.running = color; room.clock.lastTickAt = Date.now(); }
+      room.version++;
+      await persistAndBroadcast(room);
+      return ok(ack, { state: publicState(room, color) });
+    }
     const turnColor = room.gameMode === 'dice' ? room.dice.turnColor : room.gameMode === 'cards' ? room.cards.turnColor : chessOf(room).turn();
     if (turnColor !== color) return err(ack, 'NOT_YOUR_TURN');
     if (room.gameMode === 'dice' && (room.dice.phase !== 'moving' || room.dice.remaining <= 0)) {
@@ -1568,6 +2282,7 @@ io.on('connection', (socket) => {
     if (room.gameMode !== 'dice') return err(ack, 'NOT_DICE_MODE');
     if (room.status !== 'active') return err(ack, 'GAME_NOT_ACTIVE');
     if (room.dice.turnColor !== color) return err(ack, 'NOT_YOUR_TURN');
+    if (room.kingEscape) return err(ack, 'KING_ESCAPE_FIRST');
     if (room.dice.phase !== 'awaiting_roll') return err(ack, 'DICE_ALREADY_ROLLED');
     const snap = settleClock(room);
     if (room.clock.initialMs && ((color === 'w' && snap.whiteMs <= 0) || (color === 'b' && snap.blackMs <= 0))) {
@@ -1665,20 +2380,23 @@ io.on('connection', (socket) => {
   // length-limited, HTML stripped server-side (client also escapes),
   // rate-limited per seat, history kept in the room (last 50, survives
   // reconnect and rematch).
-  socket.on('chatMessage', (payload = {}, ack) => authed(payload, ack, async (room, color) => {
+  socket.on('chatMessage', (payload = {}, ack) => authed(payload, ack, async (room, color, actor) => {
     ensureRoomFields(room);
     const raw = typeof payload.text === 'string' ? payload.text : '';
     const text = raw.replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f\u007f]/g, ' ')
       .replace(/\s+/g, ' ').trim().slice(0, 200);
     if (!text) return err(ack, 'CHAT_EMPTY');
     if (raw.trim().length > 200) return err(ack, 'CHAT_TOO_LONG');
-    if (rateLimited(ip + ':' + room.code + ':' + color, 'chat', IS_TEST ? 12 : 8, 10000)) {
+    if (rateLimited(ip + ':' + room.code + ':' + (color || actor.spectator.name), 'chat', IS_TEST ? 12 : 8, 10000)) {
       return err(ack, 'RATE_LIMITED');
     }
     const msg = {
       id: crypto.randomBytes(6).toString('base64url'),
-      color,
-      nickname: room.seats[color].nickname || '',
+      color: color || null,
+      role: actor.role,
+      nickname: actor.role === 'spectator'
+        ? (actor.spectator.account || actor.spectator.name || 'مشاهد')
+        : (room.seats[color].account || room.seats[color].nickname || ''),
       text,
       ts: Date.now(),
     };
@@ -1687,8 +2405,8 @@ io.on('connection', (socket) => {
     room.version++;
     await persistAndBroadcast(room);
     io.in(room.code).emit('chatMessage', { code: room.code, message: msg });
-    ok(ack, { message: msg, state: publicState(room, color) });
-  }));
+    ok(ack, { message: msg, state: publicState(room, color, actor.role) });
+  }, { spectator: true }));
 
   socket.on('resign', (payload = {}, ack) => authed(payload, ack, async (room, color) => {
     if (room.status !== 'active' && room.status !== 'waiting') return err(ack, 'GAME_NOT_ACTIVE');
@@ -1731,13 +2449,15 @@ io.on('connection', (socket) => {
     if (room.rematchOffer === color) return ok(ack, { state: publicState(room, color) });
     // both agreed: reset, swap colours (seats keep their tokens)
     const tmp = room.seats.w; room.seats.w = room.seats.b; room.seats.b = tmp;
-    for (const c of ['w', 'b']) if (room.seats[c]) { ensureAiFields(room.seats[c]); room.seats[c].aiActive = false; }
-    ensureRoomFields(room); // rematch keeps the same gameMode (classic/dice/cards)
+    for (const c of ['w', 'b']) if (room.seats[c]) { ensureSeatFields(room.seats[c]); room.seats[c].aiActive = false; room.seats[c].aiUsed = false; room.seats[c].kingAbilityUsed = false; }
+    ensureRoomFields(room); // rematch keeps the same gameMode
     room.moves = []; room.result = null; room.drawOffer = null; room.rematchOffer = null;
+    room.ratedSettled = false; room.ratingChange = null; room.pointsAward = null; room.kingEscape = null;
     // chat history is intentionally kept across a rematch
     room.processedMoveIds = [];
-    room.fen = START_FEN; room.turnSeq = 0;
-    room.positionCounts = { [positionKey(START_FEN)]: 1 };
+    room.variant = freshVariant(room.gameMode); // 960: new random position
+    room.fen = room.variant ? room.variant.startFen : START_FEN; room.turnSeq = 0;
+    room.positionCounts = { [positionKey(room.fen)]: 1 };
     room.dice = room.gameMode === 'dice' ? freshDice() : null;
     room.cards = room.gameMode === 'cards' ? freshCards() : null;
     room.captured = freshCaptured();
@@ -1747,7 +2467,7 @@ io.on('connection', (socket) => {
     room.version++;
     // update socket colour mapping for everyone in the room
     const sockets = await io.in(room.code).fetchSockets();
-    for (const s of sockets) if (s.data.color) s.data.color = other(s.data.color);
+    for (const s of sockets) if (s.data.role === 'player' && s.data.color) s.data.color = other(s.data.color);
     await persistAndBroadcast(room);
     ok(ack, { state: publicState(room, other(color)) });
   }));
@@ -1776,6 +2496,7 @@ io.on('connection', (socket) => {
       seat.aiActive = payload.aiActive === true;
     }
     if (!seat.aiOptIn) seat.aiActive = false;
+    if (seat.aiActive) seat.aiUsed = true; // rated games exclude AI-toggle use
     room.version++;
     await persistAndBroadcast(room);
     io.in(room.code).emit('aiToggle', {
@@ -1793,11 +2514,18 @@ io.on('connection', (socket) => {
   }));
 
   socket.on('disconnect', async () => {
-    const { code, color } = socket.data;
-    if (!code || !color) return;
+    const { code, color, role } = socket.data;
+    if (!code) return;
     await withRoom(code, async () => {
       const room = store.get(code);
-      if (!room || !room.seats[color]) return;
+      if (!room) return;
+      ensureRoomFields(room);
+      if (role === 'spectator') {
+        const spec = room.spectators.find((x) => x.socketId === socket.id);
+        if (spec) { spec.connected = false; await persistAndBroadcast(room); }
+        return;
+      }
+      if (!color || !room.seats[color]) return;
       if (room.seats[color].socketId === socket.id) {
         room.seats[color].connected = false;
         await persistAndBroadcast(room);
@@ -1836,9 +2564,10 @@ async function start() {
   // seats restored from disk are not connected until their socket returns
   for (const room of store.all()) {
     for (const c of ['w', 'b']) if (room.seats[c]) room.seats[c].connected = false;
+    for (const spec of room.spectators || []) spec.connected = false;
   }
   server.listen(PORT, () => console.log(`Chess platform listening on :${PORT} (storage: ${process.env.DATABASE_URL ? 'postgres' : 'json file'})`));
 }
 if (require.main === module) start().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { app, server, io, store, start, _test: { constrainedMoves, cardValidTargets, drawCard, applyCardTarget, evaluateCardsPosition, freshCards, freshCaptured, positionKey, applyMove, enterMateFlow, maybeEnterMateFlow, evaluateRescue, safeKingSquares, attackerSquares, stormShuffle, publicState, fogVisibleSquares, advanceCardsTurn, isMated } };
+module.exports = { app, server, io, store, start, _test: { validUsername, normalizeUsername, pointsFor, STORE_CATALOG, storeItem, abilityMove, awardPoints, ensureUserFields, eloDelta, random960Arrangement, fen960, castling960Of, castling960Moves, freshVariant, publicUser, maybeSettleRating, hashPassword, verifyPassword,  constrainedMoves, cardValidTargets, drawCard, applyCardTarget, evaluateCardsPosition, freshCards, freshCaptured, positionKey, applyMove, enterMateFlow, maybeEnterMateFlow, evaluateRescue, safeKingSquares, attackerSquares, stormShuffle, publicState, fogVisibleSquares, advanceCardsTurn, isMated } };

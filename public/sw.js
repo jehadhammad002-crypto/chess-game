@@ -3,11 +3,11 @@
  * Network-first for navigations and app assets so updates never get stuck
  * on a stale version. The cache only provides an offline shell/notice.
  * API, Socket.IO and room traffic are never cached. */
-const CACHE = 'chess-kings-v4-1.4.0';
+const CACHE = 'chess-kings-v4-1.6.0';
 const SHELL = [
   '/offline.html',
-  '/styles.css?v=1.4.0',
-  '/app.js?v=1.4.0',
+  '/styles.css?v=1.6.0',
+  '/app.js?v=1.6.0',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

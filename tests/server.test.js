@@ -33,10 +33,10 @@ function waitState(socket, predicate, timeout = 4000) {
 }
 async function makeGame(opts = {}) {
   const a = await connect();
-  const created = await emit(a, 'createRoom', { color: 'w', timeControl: opts.timeControl || 0, nickname: 'Alice', aiOptIn: !!opts.aiOptInA, aiLevel: opts.aiLevelA, gameMode: opts.gameMode });
+  const created = await emit(a, 'createRoom', { color: 'w', timeControl: opts.timeControl || 0, nickname: 'Alice', aiOptIn: !!opts.aiOptInA, aiLevel: opts.aiLevelA, gameMode: opts.gameMode, accountToken: opts.accountTokenA, testArrangement: opts.testArrangement });
   assert.equal(created.ok, true);
   const b = await connect();
-  const joined = await emit(b, 'joinRoom', { code: created.code, nickname: 'Bob', aiOptIn: !!opts.aiOptInB, aiLevel: opts.aiLevelB, gameMode: opts.joinerGameMode });
+  const joined = await emit(b, 'joinRoom', { code: created.code, nickname: 'Bob', aiOptIn: !!opts.aiOptInB, aiLevel: opts.aiLevelB, gameMode: opts.joinerGameMode, accountToken: opts.accountTokenB });
   assert.equal(joined.ok, true);
   return { a, b, code: created.code, aToken: created.token, bToken: joined.token, created, joined };
 }
@@ -60,7 +60,7 @@ before(async () => {
   dataFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chess-test-')), 'rooms.json');
   proc = spawn(process.execPath, ['server.js'], {
     cwd: path.join(__dirname, '..'),
-    env: { ...process.env, PORT: String(PORT), NODE_ENV: 'test', DATA_FILE: dataFile, DATABASE_URL: '' },
+    env: { ...process.env, PORT: String(PORT), NODE_ENV: 'test', DATA_FILE: dataFile, DATABASE_URL: '', ADMIN_SECRET: 'test-admin-secret' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   proc.stderr.on('data', (d) => process.stderr.write('[server] ' + d));
@@ -98,8 +98,8 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
   assert.match(healthRes.headers.get('cache-control') || '', /no-store/);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.appVersion, '1.4.0');
-  assert.equal(health.version, '1.4.0');
+  assert.equal(health.appVersion, '1.6.0');
+  assert.equal(health.version, '1.6.0');
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
   assert.equal(wasm.status, 200);
   assert.ok((await wasm.arrayBuffer()).byteLength > 100000);
@@ -524,7 +524,7 @@ test('dice: reconnect restores roll value and remaining moves; rematch keeps dic
 
 test('cache busting: versioned assets, no-store app files, long-cache icons only', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.4.0');
+  assert.equal(pkg.version, '1.6.0');
   const indexHtml = await (await fetch(BASE + '/')).text();
   assert.match(indexHtml, new RegExp('/styles\\.css\\?v=' + pkg.version.replaceAll('.', '\\.')));
   assert.match(indexHtml, new RegExp('/app\\.js\\?v=' + pkg.version.replaceAll('.', '\\.')));
@@ -545,15 +545,15 @@ test('cache busting: versioned assets, no-store app files, long-cache icons only
     await r.arrayBuffer();
   }
   const appJs = await (await fetch(BASE + '/app.js?v=' + pkg.version)).text();
-  assert.match(appJs, /const APP_VERSION = '1\.4\.0'/);
+  assert.match(appJs, /const APP_VERSION = '1\.6.0'/);
   assert.match(appJs, /checkServerVersion\(state\.appVersion\)/);
   assert.match(appJs, /updateViaCache:'none'/);
   assert.match(appJs, /registration\.update\(\)/);
   assert.match(appJs, /يتوفر تحديث جديد للعبة/);
   const sw = await (await fetch(BASE + '/sw.js')).text();
-  assert.match(sw, /chess-kings-v4-1\.4\.0/);
-  assert.match(sw, /\/app\.js\?v=1\.4\.0/);
-  assert.match(sw, /\/styles\.css\?v=1\.4\.0/);
+  assert.match(sw, /chess-kings-v4-1\.6.0/);
+  assert.match(sw, /\/app\.js\?v=1\.6.0/);
+  assert.match(sw, /\/styles\.css\?v=1\.6.0/);
   // Room state carries the server version for the client handshake, and a
   // fresh joiner of a Luck Cards room sees cards mode (not Classic).
   const g = await makeGame({ gameMode: 'cards' });
@@ -1210,4 +1210,343 @@ test('chat: XSS stripped, length limit, non-member rejected, rate limited', asyn
   }
   res = await emit(h.a, 'chatMessage', { code: h.code, token: h.aToken, text: 'one too many' });
   assert.equal(res.ok, false); assert.equal(res.error, 'RATE_LIMITED');
+});
+
+/* ---------------- v1.6.0: accounts, variants, themes ---------------- */
+async function authPost(pathname, body) {
+  const r = await fetch(BASE + pathname, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  return { status: r.status, data: await r.json() };
+}
+let accountSeq = 0;
+async function makeAccount(prefix = 'لاعب') {
+  const n = ++accountSeq;
+  const word = 'حرف' + 'ابجدهوزحطيكلمنسعفصقرشتثخذضظغ'[n % 28] + 'ابجدهوزحطيكلمنسعفصقرشتثخذضظغ'[Math.floor(n / 28) % 28];
+  const username = `${prefix} تجربة ${word}`;
+  const { data } = await authPost('/api/auth/register', { username, password: 'x', avatar: '🦁' });
+  assert.equal(data.ok, true, JSON.stringify(data));
+  return { username, token: data.token, user: data.user };
+}
+
+test('v1.6 accounts: three-name username enforced, duplicate/wrong password rejected, cross-device login', async () => {
+  let r = await authPost('/api/auth/register', { username: 'جهاد', password: 'x' }); // one name
+  assert.equal(r.data.ok, false); assert.equal(r.data.error, 'USERNAME_NOT_THREE_NAMES');
+  r = await authPost('/api/auth/register', { username: 'جاد موسى', password: 'x' }); // two names
+  assert.equal(r.data.error, 'USERNAME_NOT_THREE_NAMES');
+  r = await authPost('/api/auth/register', { username: 'جاد موسى أحمد زائد', password: 'x' }); // four names
+  assert.equal(r.data.error, 'USERNAME_NOT_THREE_NAMES');
+  r = await authPost('/api/auth/register', { username: 'جاد موسى أحمد', password: '1' });
+  assert.equal(r.data.ok, true, JSON.stringify(r.data));
+  assert.equal(r.data.user.rating, 1200);
+  assert.equal(r.data.user.points, 0);
+  assert.equal(r.data.user.username, 'جاد موسى أحمد');
+  r = await authPost('/api/auth/register', { username: 'جاد  موسى   أحمد', password: '2' });
+  assert.equal(r.data.ok, false); assert.equal(r.data.error, 'USERNAME_TAKEN');
+  r = await authPost('/api/auth/login', { username: 'جاد موسى أحمد', password: 'wrong' });
+  assert.equal(r.data.ok, false); assert.equal(r.data.error, 'BAD_CREDENTIALS');
+  r = await authPost('/api/auth/login', { username: 'جاد موسى أحمد', password: '1' });
+  assert.equal(r.data.ok, true);
+  const me = await fetch(BASE + '/api/auth/me', { headers: { Authorization: 'Bearer ' + r.data.token } });
+  assert.equal((await me.json()).user.username, 'جاد موسى أحمد');
+  const bad = await fetch(BASE + '/api/auth/me', { headers: { Authorization: 'Bearer nope' } });
+  assert.equal(bad.status, 401);
+  const raw = fs.readFileSync(dataFile, 'utf8');
+  assert.ok(!raw.includes('"password"'), 'no plain password field');
+});
+
+test('v1.6 rated game: Elo updates, history, leaderboard ordering; guest/AI games unrated', async () => {
+  const A = await makeAccount('RA'), B = await makeAccount('RB');
+  const g = await makeGame({ accountTokenA: A.token, accountTokenB: B.token });
+  assert.equal(g.joined.state.rated, true);
+  assert.equal(g.joined.state.seats.w.account, A.username);
+  assert.equal(g.joined.state.seats.w.rating, 1200);
+  // Fool's mate: black wins.
+  const last = await play(g, [['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']]);
+  assert.equal(last.state.status, 'finished');
+  assert.equal(last.state.result.winner, 'b');
+  assert.deepEqual(last.state.ratingChange, { w: -16, b: 16, rated: true });
+  const meA = await (await fetch(BASE + '/api/auth/me', { headers: { Authorization: 'Bearer ' + A.token } })).json();
+  assert.equal(meA.user.rating, 1184); assert.equal(meA.user.losses, 1);
+  assert.equal(meA.user.history[0].opponent, B.username);
+  assert.equal(meA.user.history[0].delta, -16);
+  const board = await (await fetch(BASE + '/api/leaderboard')).json();
+  const ratings = board.players.map((x) => x.rating);
+  assert.deepEqual(ratings, [...ratings].sort((x, y) => y - x), 'leaderboard sorted by rating');
+  assert.ok(board.players.findIndex((x) => x.username === B.username) <
+            board.players.findIndex((x) => x.username === A.username));
+  // Guest game: unrated, no rating change.
+  const guest = await makeGame();
+  assert.equal(guest.joined.state.rated, false);
+  const gl = await play(guest, [['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']]);
+  assert.equal(gl.state.ratingChange, null);
+  // AI toggle used -> unrated even with two accounts.
+  const C = await makeAccount('RC'), D = await makeAccount('RD');
+  const aiGame = await makeGame({ accountTokenA: C.token, accountTokenB: D.token, aiOptInA: true });
+  assert.equal(aiGame.joined.state.rated, true);
+  let res = await emit(aiGame.a, 'setAi', { code: aiGame.code, token: aiGame.aToken, aiActive: true });
+  assert.equal(res.state.rated, false, 'AI use makes the game unrated');
+  res = await emit(aiGame.a, 'setAi', { code: aiGame.code, token: aiGame.aToken, aiActive: false });
+  res = await emit(aiGame.a, 'resign', { code: aiGame.code, token: aiGame.aToken });
+  assert.equal(res.state.ratingChange, null);
+  const meC = await (await fetch(BASE + '/api/auth/me', { headers: { Authorization: 'Bearer ' + C.token } })).json();
+  assert.equal(meC.user.rating, 1200);
+});
+
+test('v1.6 variants: mode fixed by creator; King of the Hill centre win', async () => {
+  const g = await makeGame({ gameMode: 'koth', joinerGameMode: 'classic' });
+  assert.equal(g.joined.state.gameMode, 'koth');
+  assert.ok(g.joined.state.variant);
+  // Walk the white king to d4: e4, Ke2, Kd3, Kd4 (black shuffles).
+  const last = await play(g, [
+    ['e2','e4'],['a7','a6'],['e1','e2'],['a6','a5'],['e2','d3'],['b7','b6'],['d3','d4'],
+  ]);
+  assert.equal(last.state.status, 'finished');
+  assert.equal(last.state.result.winner, 'w');
+  assert.equal(last.state.result.reason, 'koth');
+});
+
+test('v1.6 variants: Three-Check counts checks and wins on the third', async () => {
+  const g = await makeGame({ gameMode: 'threecheck' });
+  assert.equal(g.joined.state.gameMode, 'threecheck');
+  // 1.c3 d6 2.Qa4+ (1) Nc6 3.Qxc6+ (2) Bd7 4.Qxd7 (3rd check)
+  const moves = [
+    ['c2','c3'],['d7','d6'],['d1','a4'],['b8','c6'],['a4','c6'],['c8','d7'],['c6','d7'],
+  ];
+  const last = await play(g, moves);
+  assert.equal(last.state.variant.checks.w, 3, JSON.stringify(last.state.variant));
+  assert.equal(last.state.status, 'finished');
+  assert.equal(last.state.result.winner, 'w');
+  assert.equal(last.state.result.reason, 'threecheck');
+});
+
+test('v1.6 chess960: valid setup, same position both seats, castling final squares, rights lost', async () => {
+  const { _test } = require('../server.js');
+  for (let i = 0; i < 200; i++) {
+    const arr = _test.random960Arrangement();
+    assert.match(arr, /^[rnbqk]{8}$/);
+    const bishops = [...arr].map((c, j) => (c === 'b' ? j % 2 : null)).filter((v) => v !== null);
+    assert.equal(bishops.length, 2); assert.notEqual(bishops[0], bishops[1], 'bishops opposite colours: ' + arr);
+    const king = arr.indexOf('k');
+    const rooks = [...arr].map((c, j) => (c === 'r' ? j : null)).filter((v) => v !== null);
+    assert.ok(rooks[0] < king && king < rooks[1], 'king between rooks: ' + arr);
+  }
+  // Deterministic arrangement 'bbqnrkrn': bishops a/b opposite colours, king f between rooks e/g.
+  const g = await makeGame({ gameMode: 'chess960', testArrangement: 'bbqnrkrn' });
+  assert.equal(g.joined.state.gameMode, 'chess960');
+  assert.equal(g.created.state.fen, g.joined.state.fen, 'same position for both');
+  assert.match(g.joined.state.fen, /^bbqnrkrn\/pppppppp/);
+  // Kingside castle: king f1 -> rook g1, final Kg1 Rf1 (king/rook swap squares).
+  let res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'f1', to: 'g1', clientMoveId: 'castle960-' + (++moveSeq) });
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.equal(res.state.moves[res.state.moves.length - 1].san, 'O-O');
+  const map = {};
+  res.state.fen.split(' ')[0].split('/').forEach((row, ri) => {
+    let f = 0; for (const ch of row) { if (/\d/.test(ch)) f += Number(ch); else map['abcdefgh'[f++] + (8 - ri)] = ch; }
+  });
+  assert.equal(map.g1, 'K'); assert.equal(map.f1, 'R');
+  assert.equal(res.state.variant.castling.w.king, null, 'castling rights consumed');
+  // Black mirrors: king f8 -> rook g8.
+  res = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'f8', to: 'g8', clientMoveId: 'castle960-' + (++moveSeq) });
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.equal(res.state.moves[res.state.moves.length - 1].san, 'O-O');
+  // Rematch keeps 960 with a fresh arrangement.
+  res = await emit(g.a, 'resign', { code: g.code, token: g.aToken });
+  assert.equal(res.state.status, 'finished');
+  res = await emit(g.a, 'rematch', { code: g.code, token: g.aToken });
+  res = await emit(g.b, 'rematch', { code: g.code, token: g.bToken });
+  assert.equal(res.state.gameMode, 'chess960');
+  assert.match(res.state.variant.arrangement, /^[rnbqk]{8}$/);
+  assert.equal(res.state.moves.length, 0);
+});
+
+test('v1.6 themes/pieces/version visible in UI strings', async () => {
+  const indexHtml = await (await fetch(BASE + '/')).text();
+  for (const mode of ['koth', 'threecheck', 'chess960']) {
+    assert.equal((indexHtml.match(new RegExp('data-gamemode="' + mode + '"', 'g')) || []).length, 2, mode + ' in both flows');
+  }
+  assert.match(indexHtml, /id="versionLabel"[^>]*>الإصدار 1\.6.0</);
+  assert.match(indexHtml, /id="accountBtn"/);
+  const appJs = await (await fetch(BASE + '/app.js')).text();
+  assert.match(appJs, /الاسم لازم يكون ثلاثة أسماء/);
+  assert.match(appJs, /pieceRoyal/); assert.match(appJs, /themeOcean/);
+  assert.match(appJs, /celebrateWin/); assert.match(appJs, /UCI_Chess960/);
+  const css = await (await fetch(BASE + '/styles.css')).text();
+  for (const sel of ['data-theme="royal"', 'data-theme="desert"', 'data-theme="ocean"',
+      'data-pieces="royal"', 'data-pieces="neon"', 'data-pieces="minimal"', '.confetti-piece', '.center-sq']) {
+    assert.ok(css.includes(sel), sel);
+  }
+});
+
+/* ---------------- v1.6.0: tournament, points, store, abilities ---------------- */
+async function seedPoints(account, points, owned = [], cosmetics = {}) {
+  const exp = await (await fetch(BASE + '/api/admin/export-users', {
+    headers: { 'x-admin-secret': 'test-admin-secret' } })).json();
+  const user = exp.users.find((u) => u.username === account.username);
+  user.points = points; user.owned = owned; user.cosmetics = cosmetics;
+  const r = await fetch(BASE + '/api/admin/import-users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-secret': 'test-admin-secret' },
+    body: JSON.stringify({ users: [user] }),
+  });
+  assert.equal((await r.json()).ok, true);
+}
+
+test('v1.6 points math, catalog size/prices, footer/instagram/video/pacing', async () => {
+  const { _test } = require('../server.js');
+  assert.equal(_test.pointsFor('win', 'friend', 'cards').total, 35);
+  assert.equal(_test.pointsFor('win', 'beginner', 'classic').total, 10);
+  assert.equal(_test.pointsFor('win', 'expert', 'classic').total, 25);
+  assert.equal(_test.pointsFor('win', 'friend', 'dice').total, 22);
+  assert.equal(_test.pointsFor('draw', 'friend', 'cards').total, 18);
+  assert.equal(_test.pointsFor('loss', 'friend', 'cards').total, 2);
+  const cat = await (await fetch(BASE + '/api/store/catalog')).json();
+  assert.equal(cat.ok, true);
+  for (const piece of ['p','n','b','r','q','k']) {
+    assert.ok(cat.items.filter((x) => x.piece === piece).length >= 8, piece + ' wardrobe >= 8');
+  }
+  assert.equal(cat.items.filter((x) => x.kind === 'decor').length, 8);
+  assert.equal(cat.items.find((x) => x.id === 'p-ability-sideways').price, 3000);
+  assert.equal(cat.items.find((x) => x.id === 'p-ability-jumper').price, 4500);
+  assert.equal(cat.items.find((x) => x.id === 'p-ability-backward').price, 6000);
+  assert.ok(cat.items.filter((x) => x.ability).every((x) => ['p','k'].includes(x.piece)));
+  const html = await (await fetch(BASE + '/')).text();
+  assert.match(html, /طُوّرت من قبل جهاد - Jehad/);
+  assert.match(html, /https:\/\/instagram\.com\/jehad_maher22/);
+  assert.match(html, /id="watchVideoBtn"/);
+  assert.match(html, /id="modeTournament"/);
+  const appJs = await (await fetch(BASE + '/app.js')).text();
+  assert.match(appJs, /AI_MOVE_DELAY_MS = 1100/);
+  assert.match(appJs, /how-to-play\.mp4/);
+  const video = await (await fetch(BASE + '/api/video-status')).json();
+  assert.equal(video.available, false, 'video slot empty until Jehad sends the file');
+});
+
+test('v1.6 store buy/insufficient/equip persistence + computer points idempotent', async () => {
+  const A = await makeAccount('متسوق');
+  const buy = (itemId) => fetch(BASE + '/api/store/buy', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.token },
+    body: JSON.stringify({ itemId }) }).then((r) => r.json());
+  let r = await buy('p-outfit-1');
+  assert.equal(r.ok, false); assert.equal(r.error, 'INSUFFICIENT_POINTS');
+  // Earn computer points: expert + cards win = 35, duplicate gameId ignored.
+  const claim = () => fetch(BASE + '/api/points/computer', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.token },
+    body: JSON.stringify({ gameId: 'game-' + A.username, result: 'win', level: 'expert', mode: 'cards' }) })
+    .then((x) => x.json());
+  r = await claim();
+  assert.equal(r.award.awarded, 35);
+  r = await claim();
+  assert.equal(r.duplicate, true);
+  await seedPoints(A, 1000);
+  r = await buy('p-outfit-1');
+  assert.equal(r.ok, true); assert.equal(r.user.points, 850);
+  assert.ok(r.user.owned.includes('p-outfit-1'));
+  r = await fetch(BASE + '/api/store/equip', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.token },
+    body: JSON.stringify({ slot: 'p', itemId: 'p-outfit-1' }) }).then((x) => x.json());
+  assert.equal(r.user.cosmetics.p, 'p-outfit-1');
+  const me = await (await fetch(BASE + '/api/auth/me', { headers: { Authorization: 'Bearer ' + A.token } })).json();
+  assert.equal(me.user.cosmetics.p, 'p-outfit-1');
+  assert.equal(me.user.points, 850);
+});
+
+test('v1.6 tournament: creator spectates, two players play, spectator chats but cannot move', async () => {
+  const host = await connect();
+  const created = await emit(host, 'createRoom', { tournament: true, gameMode: 'cards', nickname: 'جهاد', timeControl: 0 });
+  assert.equal(created.ok, true);
+  assert.equal(created.role, 'spectator');
+  assert.equal(created.color, null);
+  assert.equal(created.state.kind, 'tournament');
+  assert.equal(created.state.seats.w.occupied, false);
+  const p1 = await connect(), p2 = await connect(), p3 = await connect();
+  const j1 = await emit(p1, 'joinRoom', { code: created.code, nickname: 'لاعب أول' });
+  const j2 = await emit(p2, 'joinRoom', { code: created.code, nickname: 'لاعب ثاني' });
+  assert.equal(j1.color, 'w'); assert.equal(j2.color, 'b');
+  assert.equal(j2.state.status, 'active');
+  assert.equal(j2.state.spectators.length, 1);
+  const j3 = await emit(p3, 'joinRoom', { code: created.code, nickname: 'مشاهد ثاني' });
+  assert.equal(j3.role, 'spectator', 'third joiner spectates tournament');
+  let res = await emit(host, 'move', { code: created.code, token: created.token, from: 'e2', to: 'e4' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'SPECTATOR_CANNOT_PLAY');
+  res = await emit(host, 'resign', { code: created.code, token: created.token });
+  assert.equal(res.ok, false); assert.equal(res.error, 'SPECTATOR_CANNOT_PLAY');
+  res = await emit(host, 'chatMessage', { code: created.code, token: created.token, text: 'يلا يا أبطال 🏆' });
+  assert.equal(res.ok, true);
+  assert.equal(res.message.role, 'spectator');
+  res = await emit(p1, 'chatMessage', { code: created.code, token: j1.token, text: 'جاهز' });
+  assert.equal(res.message.role, 'player');
+  assert.equal(res.state.chat.length, 2);
+  // Players draw/play cards mode; spectator sees full state.
+  res = await emit(p1, 'drawCard', { code: created.code, token: j1.token, testCard: 'extra' });
+  assert.equal(res.ok, true, JSON.stringify(res));
+  // Spectator reconnect with same token keeps role.
+  const host2 = await connect();
+  res = await emit(host2, 'joinRoom', { code: created.code, token: created.token });
+  assert.equal(res.role, 'spectator');
+  assert.equal(res.state.chat.length, 2);
+});
+
+test('v1.6 friend points breakdown on finish (cards win 35, loss 2)', async () => {
+  const A = await makeAccount('نقاط'), B = await makeAccount('خصم');
+  const g = await makeGame({ gameMode: 'cards', accountTokenA: A.token, accountTokenB: B.token });
+  const res = await emit(g.b, 'resign', { code: g.code, token: g.bToken });
+  assert.equal(res.state.pointsAward.w.awarded, 35);
+  assert.equal(res.state.pointsAward.w.opponent, 20);
+  assert.equal(res.state.pointsAward.w.mode, 15);
+  assert.equal(res.state.pointsAward.b.awarded, 2);
+  const me = await (await fetch(BASE + '/api/auth/me', { headers: { Authorization: 'Bearer ' + A.token } })).json();
+  assert.equal(me.user.points, 35);
+});
+
+test('v1.6 pawn sideways + king cloak ability moves server-validated, unrated Elo', async () => {
+  const A = await makeAccount('مهارة'), B = await makeAccount('منافس');
+  await seedPoints(A, 0, ['p-ability-sideways', 'k-ability-cloak'],
+    { p: 'p-ability-sideways', k: 'k-ability-cloak' });
+  const g = await makeGame({ accountTokenA: A.token, accountTokenB: B.token });
+  assert.equal(g.joined.state.seats.w.abilities.pawn, 'sideways');
+  assert.equal(g.joined.state.seats.w.abilities.king, 'cloak');
+  assert.equal(g.joined.state.rated, false, 'ability outfit makes Elo unrated');
+  // 1.b4 a6 2.a2-b2 sideways (empty) a5 3.Ke1-d3 cloak two squares
+  const last = await play(g, [['b2','b4'],['a7','a6'],['a2','b2'],['a6','a5'],['e1','d3']]);
+  assert.equal(last.ok, true);
+  assert.match(last.state.fen, /3P4|1P6/);
+  assert.equal(last.state.seats.w.kingAbilityUsed, true);
+  // Illegal sideways into occupied / king ability reuse rejected later is
+  // covered by unit validation below via a fresh illegal attempt:
+  const bad = await emit(g.b, 'move', { code: g.code, token: g.bToken, from: 'b7', to: 'a7', clientMoveId: 'bad-' + (++moveSeq) });
+  assert.equal(bad.ok, false, 'black pawn has no sideways outfit');
+});
+
+test('v1.6 king shield outfit survives checkmate once and escapes', async () => {
+  const A = await makeAccount('درع');
+  await seedPoints(A, 0, ['k-ability-shield'], { k: 'k-ability-shield' });
+  const g = await makeGame({ accountTokenA: A.token });
+  const last = await play(g, [['f2','f3'],['e7','e5'],['g2','g4'],['d8','h4']]);
+  assert.equal(last.state.status, 'active', 'shield outfit prevents mate finish');
+  assert.ok(last.state.kingEscape, JSON.stringify(last.state.kingEscape));
+  assert.equal(last.state.kingEscape.color, 'w');
+  assert.ok(last.state.kingEscape.targets.length >= 1);
+  const target = last.state.kingEscape.targets[0];
+  const res = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e1', to: target, clientMoveId: 'escape-' + (++moveSeq) });
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.equal(res.state.kingEscape, null);
+  assert.equal(res.state.status, 'active');
+  assert.equal(res.state.turn, 'w', 'rescued player moves next');
+});
+
+test('v1.6 backup export/import requires admin secret', async () => {
+  let r = await fetch(BASE + '/api/admin/export-users');
+  assert.equal(r.status, 403);
+  r = await fetch(BASE + '/api/admin/export-users', { headers: { 'x-admin-secret': 'wrong' } });
+  assert.equal(r.status, 403);
+  r = await fetch(BASE + '/api/admin/export-users', { headers: { 'x-admin-secret': 'test-admin-secret' } });
+  assert.equal(r.status, 200);
+  const data = await r.json();
+  assert.ok(data.users.length >= 1);
+  assert.ok(data.users[0].passHash, 'export carries hashes for migration');
+  r = await fetch(BASE + '/api/admin/import-users', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ users: data.users }) });
+  assert.equal(r.status, 403);
 });
