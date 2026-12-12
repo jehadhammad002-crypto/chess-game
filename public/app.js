@@ -1,6 +1,6 @@
 import { Chess } from '/vendor/chess.js';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 
 /* ============ i18n: العربية + English only ============ */
 const STR = {
@@ -13,7 +13,7 @@ const STR = {
     vsFriend:'العب مع صديق', vsFriendSub:'غرفة خاصة ورابط دعوة ومزامنة مباشرة',
     back:'→ رجوع', chooseLevel:'اختر مستوى الكمبيوتر',
     beginner:'مبتدئ', intermediate:'متوسط', advanced:'متقدم', expert:'خبير', expertSub:'أقوى إعداد عملي',
-    yourColor:'لونك', white:'الأبيض ♔', black:'الأسود ♚', random:'عشوائي', startGame:'ابدأ المباراة',
+    yourColor:'لونك', white:'الأبيض ♔︎', black:'الأسود ♚︎', random:'عشوائي', startGame:'ابدأ المباراة',
     createRoom:'إنشاء غرفة', joinRoom:'الدخول إلى غرفة', timeControl:'الوقت لكل لاعب',
     unlimited:'بدون حد', min:'دقائق', minute:'دقيقة', nicknameOpt:'الاسم المستعار (اختياري)',
     roomCode:'كود الغرفة', joinHint:'أو افتح رابط الدعوة الذي أرسله صديقك مباشرة.',
@@ -64,32 +64,63 @@ const STR = {
     chooseMode:'اختر وضع اللعب',
     classicMode:'كلاسيكي', classicModeSub:'شطرنج تقليدي: حركة واحدة في كل دور.',
     diceMode:'بالنرد', diceModeSub:'ارمِ النرد في دورك والعب عدد الحركات الذي يظهر لك ورا بعضها. الكش ينهي الدور فوراً.',
-    modeBadgeClassic:'♟ وضع كلاسيكي', modeBadgeDice:'🎲 وضع النرد',
+    modeBadgeClassic:'♟︎ وضع كلاسيكي', modeBadgeDice:'🎲 وضع النرد',
     diceTitle:'النرد', rollDice:'ارمِ النرد', rolling:'النرد يدور…',
     yourRoll:'دورك: ارمِ النرد', oppRoll:'بانتظار رمية الخصم…',
     diceRolledYou:'ظهر لك {n} — العب {n} من الحركات', diceRolledOpp:'ظهر للخصم {n}',
     movesLeftYou:'بقي لك {n} من الحركات', movesLeftOpp:'بقي للخصم {n} من الحركات',
     diceWaiting:'بانتظار بدء المباراة',
-    cardsMode:'بطاقات الحظ', cardsModeSub:'اسحب بطاقة عشوائية في دورك: حركة إضافية، درع، تجميد، تبديل، أو إحياء جندي.',
+    cardsMode:'بطاقات الحظ', cardsModeSub:'اسحب بطاقة عشوائية في دورك من 13 بطاقة مجنونة: قنبلة، سرقة دور، عاصفة، درع ملك، ضباب حرب، بوابات وأكثر.',
     modeBadgeCards:'🃏 بطاقات الحظ', cardsTitle:'بطاقات الحظ', drawCard:'اسحب بطاقة', drawingCard:'البطاقة تنقلب…',
     yourDraw:'دورك: اسحب بطاقة', oppDraw:'بانتظار سحب الخصم لبطاقة…', cardsWaiting:'بانتظار بدء المباراة',
     card_extra:'حركة إضافية', card_shield:'درع', card_freeze:'تجميد', card_swap:'تبديل', card_revive:'إحياء جندي',
+    card_bomb:'قنبلة', card_steal:'سرقة دور', card_promote:'ترقية فورية', card_storm:'عاصفة',
+    card_kingShield:'درع الملك', card_swapOpp:'تبديل مع الخصم', card_fog:'ضباب الحرب', card_portals:'البوابات',
     cardDesc_extra:'العب حركتين في هذا الدور. الكش في الحركة الأولى ينهي الدور فوراً.',
     cardDesc_shield:'اختر قطعة من قطعك غير الملك لحمايتها؛ لا يمكن أخذها في دور الخصم التالي.',
     cardDesc_freeze:'اختر قطعة من قطع الخصم غير الملك؛ لا يمكنها التحرك في دوره التالي.',
     cardDesc_swap:'اختر قطعتين من قطعك غير الملك لتبديل مكانيهما، دون وضع أي ملك في كش.',
     cardDesc_revive:'اختر مربعاً فارغاً في صف بداية جنودك لإحياء جندي أُخذ منك.',
+    cardDesc_bomb:'اختر قطعة من قطع الخصم غير الملك والوزير لتنفجر وتختفي.',
+    cardDesc_steal:'خصمك يخسر دوره التالي وتلعب مرة ثانية. إذا عملت كش، يتأجل تخطي دوره لما بعد رده على الكش.',
+    cardDesc_promote:'اختر جندياً من جنودك ليتحول إلى وزير في مكانه فوراً.',
+    cardDesc_storm:'كل القطع ما عدا الملوك تتحرك مربعاً عشوائياً. لا أخذ، ولا ملك يبقى في كش.',
+    cardDesc_kingShield:'درع محفوظ مع ملكك. عند الكش مات ينكسر الدرع ويهرب الملك لمربع آمن تختاره.',
+    cardDesc_swapOpp:'اختر قطعة من قطعك ثم قطعة خصم من نفس النوع لتبديل مكانيهما، دون وضع أي ملك في كش.',
+    cardDesc_fog:'في دور الخصم التالي لا يرى إلا المربعات القريبة من قطعه. باقي الرقعة ضباب عنده.',
+    cardDesc_portals:'تظهر بوابتان على مربعين فارغين. القطعة التي تقف على بوابة تنتقل للثانية إذا كانت فارغة وآمنة.',
     cardConverted:'لم تكن بطاقة {from} قابلة للتنفيذ، فتحولت إلى حركة إضافية.',
     cardDrawnYou:'سحبت بطاقة: {card}', cardDrawnOpp:'سحب الخصم بطاقة: {card}',
     chooseShield:'اختر قطعة لحمايتها', chooseFreeze:'اختر قطعة لتجميدها',
     chooseSwapFirst:'اختر القطعة الأولى للتبديل', chooseSwapSecond:'اختر القطعة الثانية للتبديل',
     chooseRevive:'اختر مربعاً لإحياء الجندي', oppChoosingCard:'الخصم يختار هدف البطاقة…',
+    chooseBomb:'اختر قطعة الخصم لتفجيرها', choosePromote:'اختر جندياً لترقيته لوزير',
+    chooseSwapOppFirst:'اختر قطعتك أولاً', chooseSwapOppSecond:'اختر قطعة الخصم من نفس النوع',
+    chooseKingEscape:'اختر مربعاً آمناً يهرب إليه الملك',
+    lastChanceTitle:'ورقة الفرصة الأخيرة', lastChanceDrawYou:'كش مات! اسحب ورقة الفرصة الأخيرة',
+    lastChanceDrawOpp:'كش مات على الخصم! بانتظار سحب ورقة الفرصة الأخيرة…',
+    lastChanceResolvingYou:'اختر هدف بطاقة الإنقاذ', lastChanceResolvingOpp:'الخصم يحاول النجاة بورقة الفرصة الأخيرة…',
+    kingEscapeYou:'انكسر درع الملك! اختر مربع الهرب', kingEscapeOpp:'انكسر درع ملك الخصم وهو يختار مربع الهرب…',
+    rescuedYou:'نجوت! أكمل دورك واسحب بطاقة عادية', rescuedOpp:'نجا الخصم بورقة الفرصة الأخيرة!',
+    lastChanceFailedYou:'ورقة الفرصة الأخيرة لم تنقذك', lastChanceFailedOpp:'ورقة الفرصة الأخيرة لم تنقذ الخصم',
+    kingShieldStoredYou:'درع الملك محفوظ مع ملكك 🛡️', kingShieldStoredOpp:'الخصم خزّن درع ملك 🛡️',
+    kingShieldBadge:'درع ملك محفوظ',
+    stealYou:'سرقت دور الخصم 🧲 ستلعب مرة ثانية', stealOpp:'الخصم سرق دورك 🧲',
+    stealSkipYou:'تخطينا دور الخصم، العب مرة ثانية', stealSkipOpp:'تم تخطي دورك بسرقة الدور',
+    stormNotice:'العاصفة حرّكت {n} قطعة 🌀', stormNoop:'العاصفة لم تجد ترتيباً آمناً فلم يتحرك شيء',
+    fogYou:'ضباب الحرب على الخصم في دوره التالي 🌫️', fogOpp:'ضباب الحرب عليك! ترى فقط قرب قطعك 🌫️',
+    portalsNotice:'ظهرت بوابتان على {a} و{b} 🌀', portalTeleport:'انتقلت قطعة عبر البوابة من {from} إلى {to} 🌀',
+    portalBlocked:'البوابة لم تنقل القطعة لأن الجهة الثانية مشغولة أو غير آمنة',
     cardMovesLeftYou:'بقي لك {n} من الحركات', cardMovesLeftOpp:'بقي للخصم {n} من الحركات',
     shieldBadge:'محمية بالدرع', freezeBadge:'مجمدة', cancelSelection:'إلغاء الاختيار',
     frozenPassYou:'قطعك المتاحة مجمدة، فانتقل الدور للخصم.', frozenPassOpp:'قطع الخصم المتاحة مجمدة، فانتقل الدور إليك.',
     err_CARD_NOT_DRAWN:'اسحب بطاقة أولاً قبل أن تتحرك.', err_CARD_NOT_RESOLVED:'اختر هدف البطاقة أولاً.',
     err_CARD_ALREADY_DRAWN:'لقد سحبت بطاقة في هذا الدور.', err_NOT_CARDS_MODE:'هذه الغرفة ليست بوضع بطاقات الحظ.',
     err_CARD_NOT_RESOLVING:'لا توجد بطاقة بانتظار اختيار هدف.', err_INVALID_CARD_TARGET:'هدف غير صالح لهذه البطاقة.',
+    err_CHAT_EMPTY:'اكتب رسالة أولاً.', err_CHAT_TOO_LONG:'الرسالة طويلة، الحد 200 حرف.',
+    chatTitle:'الشات', chatPlaceholder:'اكتب رسالة لصديقك…', chatSend:'إرسال',
+    chatEmpty:'لا رسائل بعد. قل مرحباً 👋',
+    quickPhrases:['حركة حلوة!','يا ساتر 😱','يلا دورك','GG','😂','🔥'], 
     installApp:'ثبّت التطبيق', installDone:'تم تثبيت التطبيق ✓',
     updateAvailable:'يتوفر تحديث جديد للعبة. حدّث الصفحة حتى لا تعمل نسخة قديمة.', refreshNow:'حدّث الآن',
     installIos:'على آيفون أو آيباد: اكبس زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية».',
@@ -105,7 +136,7 @@ const STR = {
     vsFriend:'Play with a Friend', vsFriendSub:'Private room, invite link and live sync',
     back:'← Back', chooseLevel:'Choose the computer level',
     beginner:'Beginner', intermediate:'Intermediate', advanced:'Advanced', expert:'Expert', expertSub:'Strongest practical setting',
-    yourColor:'Your colour', white:'White ♔', black:'Black ♚', random:'Random', startGame:'Start game',
+    yourColor:'Your colour', white:'White ♔︎', black:'Black ♚︎', random:'Random', startGame:'Start game',
     createRoom:'Create room', joinRoom:'Join a room', timeControl:'Time per player',
     unlimited:'Unlimited', min:'min', minute:'min', nicknameOpt:'Nickname (optional)',
     roomCode:'Room code', joinHint:'Or open the invite link your friend sent you directly.',
@@ -156,26 +187,53 @@ const STR = {
     chooseMode:'Choose game mode',
     classicMode:'Classic', classicModeSub:'Traditional chess: one move per turn.',
     diceMode:'Dice', diceModeSub:'Roll the die on your turn and play that many moves in a row. Giving check ends your turn at once.',
-    modeBadgeClassic:'♟ Classic mode', modeBadgeDice:'🎲 Dice mode',
+    modeBadgeClassic:'♟︎ Classic mode', modeBadgeDice:'🎲 Dice mode',
     diceTitle:'Dice', rollDice:'Roll the die', rolling:'Rolling…',
     yourRoll:'Your turn: roll the die', oppRoll:'Waiting for opponent to roll…',
     diceRolledYou:'You rolled {n} — play {n} moves', diceRolledOpp:'Opponent rolled {n}',
     movesLeftYou:'{n} moves left for you', movesLeftOpp:'{n} moves left for opponent',
     diceWaiting:'Waiting for the game to start',
-    cardsMode:'Luck Cards', cardsModeSub:'Draw a random card on your turn: Extra Move, Shield, Freeze, Swap, or Revive Pawn.',
+    cardsMode:'Luck Cards', cardsModeSub:'Draw a random card on your turn from 13 wild cards: Bomb, Steal Turn, Storm, King Shield, Fog of War, Portals and more.',
     modeBadgeCards:'🃏 Luck Cards', cardsTitle:'Luck Cards', drawCard:'Draw a card', drawingCard:'Flipping the card…',
     yourDraw:'Your turn: draw a card', oppDraw:'Waiting for opponent to draw…', cardsWaiting:'Waiting for the game to start',
     card_extra:'Extra Move', card_shield:'Shield', card_freeze:'Freeze', card_swap:'Swap', card_revive:'Revive Pawn',
+    card_bomb:'Bomb', card_steal:'Steal Turn', card_promote:'Instant Promotion', card_storm:'Storm',
+    card_kingShield:'King Shield', card_swapOpp:'Swap with Opponent', card_fog:'Fog of War', card_portals:'Portals',
     cardDesc_extra:'Play two moves this turn. Giving check with the first ends your turn at once.',
     cardDesc_shield:'Choose one of your pieces except the king to protect; it cannot be captured on your opponent’s next turn.',
     cardDesc_freeze:'Choose an opponent piece except the king; it cannot move on their next turn.',
     cardDesc_swap:'Choose two of your pieces except the king and swap their squares, without putting either king in check.',
     cardDesc_revive:'Choose an empty square on your pawn-start rank to revive a captured pawn.',
+    cardDesc_bomb:'Choose an opponent piece except king and queen; it explodes and disappears.',
+    cardDesc_steal:'Your opponent skips their next turn and you play again. If you give check, the skip waits until after they answer it.',
+    cardDesc_promote:'Choose one of your pawns; it becomes a queen in place at once.',
+    cardDesc_storm:'Every non-king piece shifts one random square. No captures, and neither king is left in check.',
+    cardDesc_kingShield:'A stored shield on your king. On checkmate it breaks and your king escapes to a safe square you choose.',
+    cardDesc_swapOpp:'Choose your piece, then an opponent piece of the same type, and swap their squares without checking either king.',
+    cardDesc_fog:'On your opponent’s next turn they only see squares near their own pieces. The rest is fog for them.',
+    cardDesc_portals:'Two portals appear on empty squares. A piece landing on one teleports to the other if it is empty and safe.',
     cardConverted:'The {from} card could not be used, so it became an Extra Move.',
     cardDrawnYou:'You drew: {card}', cardDrawnOpp:'Opponent drew: {card}',
     chooseShield:'Choose a piece to protect', chooseFreeze:'Choose a piece to freeze',
     chooseSwapFirst:'Choose the first piece to swap', chooseSwapSecond:'Choose the second piece to swap',
     chooseRevive:'Choose a square for the revived pawn', oppChoosingCard:'Opponent is choosing the card target…',
+    chooseBomb:'Choose the opponent piece to blow up', choosePromote:'Choose a pawn to promote to queen',
+    chooseSwapOppFirst:'Choose your piece first', chooseSwapOppSecond:'Choose an opponent piece of the same type',
+    chooseKingEscape:'Choose a safe square for your king to escape to',
+    lastChanceTitle:'Last-Chance Card', lastChanceDrawYou:'Checkmate! Draw your last-chance card',
+    lastChanceDrawOpp:'Checkmate on your opponent! Waiting for their last-chance draw…',
+    lastChanceResolvingYou:'Choose the rescue card target', lastChanceResolvingOpp:'Your opponent is trying to survive the last chance…',
+    kingEscapeYou:'Your King Shield broke! Choose the escape square', kingEscapeOpp:'Your opponent’s King Shield broke; they are choosing an escape square…',
+    rescuedYou:'You survived! Continue your turn and draw a normal card', rescuedOpp:'Your opponent survived the last chance!',
+    lastChanceFailedYou:'The last-chance card did not save you', lastChanceFailedOpp:'The last-chance card did not save your opponent',
+    kingShieldStoredYou:'King Shield stored on your king 🛡️', kingShieldStoredOpp:'Your opponent stored a King Shield 🛡️',
+    kingShieldBadge:'Stored King Shield',
+    stealYou:'You stole your opponent’s turn 🧲 Play again', stealOpp:'Your opponent stole your turn 🧲',
+    stealSkipYou:'Opponent’s turn skipped — play again', stealSkipOpp:'Your turn was skipped by Steal Turn',
+    stormNotice:'The storm moved {n} pieces 🌀', stormNoop:'The storm found no safe layout, so nothing moved',
+    fogYou:'Fog of War on your opponent next turn 🌫️', fogOpp:'Fog of War on you! You only see near your pieces 🌫️',
+    portalsNotice:'Portals appeared on {a} and {b} 🌀', portalTeleport:'A piece teleported through the portal from {from} to {to} 🌀',
+    portalBlocked:'The portal did not teleport the piece: the other side is occupied or unsafe',
     cardMovesLeftYou:'{n} moves left for you', cardMovesLeftOpp:'{n} moves left for opponent',
     shieldBadge:'Shielded', freezeBadge:'Frozen', cancelSelection:'Cancel selection',
     frozenPassYou:'Your available pieces are frozen, so the turn passed to your opponent.',
@@ -183,6 +241,10 @@ const STR = {
     err_CARD_NOT_DRAWN:'Draw a card before moving.', err_CARD_NOT_RESOLVED:'Choose the card target first.',
     err_CARD_ALREADY_DRAWN:'You already drew a card this turn.', err_NOT_CARDS_MODE:'This room is not in Luck Cards mode.',
     err_CARD_NOT_RESOLVING:'No card is waiting for a target.', err_INVALID_CARD_TARGET:'Invalid target for this card.',
+    err_CHAT_EMPTY:'Write a message first.', err_CHAT_TOO_LONG:'Message too long; the limit is 200 characters.',
+    chatTitle:'Chat', chatPlaceholder:'Message your friend…', chatSend:'Send',
+    chatEmpty:'No messages yet. Say hello 👋',
+    quickPhrases:['Nice move!','Oh no 😱','Your turn','GG','😂','🔥'],
     installApp:'Install app', installDone:'App installed ✓',
     updateAvailable:'A new game update is available. Refresh the page so an old version does not keep running.', refreshNow:'Refresh now',
     installIos:'On iPhone or iPad: tap Share in Safari, then “Add to Home Screen”.',
@@ -196,16 +258,16 @@ const INFO = {
     en:['Welcome to Chess Kings','<p>A premium chess platform. Play the real Stockfish engine at four levels, or create a private room and invite a friend with one link to play live from two devices, with no sign-up.</p><p>Before playing you choose the game mode: traditional <b>Classic</b>, or <b>Dice</b>, where you roll a die on your turn and play that many moves in a row, or <b>Luck Cards</b>, where you draw a random card before your move.</p><p>You can also install the game as an app with an icon on your device from the “Install app” button when it appears.</p><p>Engine analysis is fully transparent: available vs the computer and after friend games end, and the in-game AI switch in a friend match is always visible to both players.</p>'],
   },
   rules: {
-    ar:['قوانين الشطرنج','<ul><li>تتحرك كل قطعة حسب قوانينها المعتادة، ولا يجوز أبداً ترك ملكك في كش.</li><li><b>التبييت:</b> يتحرك الملك مربعين باتجاه قلعة وتقفز القلعة بجانبه، فقط إذا لم يتحرك أي منهما ولم يمر الملك بكش.</li><li><b>الأخذ بالتجاوز:</b> البيدق الذي يتقدم مربعين بجانب بيدقك يمكن أخذه كأنه تقدم مربعاً واحداً، في الحركة التالية فقط.</li><li><b>الترقية:</b> البيدق الذي يصل للصف الأخير يصبح وزيراً أو قلعة أو فيلاً أو حصاناً.</li><li><b>التعادل:</b> جمود الملك، الاتفاق، تكرار الوضع ثلاث مرات، قاعدة الخمسين حركة، أو عدم كفاية القطع.</li><li>تنتهي المباراة بكش ملك أو الاستسلام أو انتهاء الوقت عند وجود ساعة.</li></ul><h3>وضع النرد 🎲</h3><ul><li>في بداية دورك تكبس حجر النرد بجانب الرقعة، فيظهر رقم عشوائي من 1 إلى 6، وتلعب هذا العدد من الحركات القانونية ورا بعضها قبل انتقال الدور.</li><li>قوانين حركة القطع لا تتغير، ولا يجوز ترك ملكك في كش بعد أي حركة.</li><li>إذا عملت <b>كش</b> في نص حركاتك ينتهي دورك فوراً وتسقط الحركات الباقية، ليرد خصمك على الكش. والكش مات ينهي المباراة فوراً.</li><li>الأخذ بالتجاوز متاح فقط كأول حركة في الدور الذي يلي تقدم البيدق مربعين.</li><li>رمية النرد عشوائية من الخادم ويراها الطرفان، ولا يمكن إعادتها أو تغييرها بتحديث الصفحة.</li></ul><h3>بطاقات الحظ 🃏</h3><ul><li>في بداية دورك تكبس رزمة البطاقات بجانب الرقعة فتسحب بطاقة عشوائية واحدة يراها الطرفان، ثم تنفذها وتلعب حركتك. لا حركة قبل السحب، ولا إعادة سحب.</li><li><b>حركة إضافية:</b> تلعب حركتين؛ الكش في الأولى ينهي الدور فوراً والكش مات ينهي المباراة.</li><li><b>درع:</b> تختار قطعة من قطعك غير الملك، فلا يمكن أخذها في دور الخصم التالي، ولو بالأخذ بالتجاوز. الدرع يتبع القطعة إذا تحركت وينتهي بعد دور الخصم.</li><li><b>تجميد:</b> تختار قطعة خصم غير الملك، فلا تتحرك في دوره التالي. إذا لم تبقَ له حركات مسموحة وهو في كش فهو كش ملك، وإن لم يكن في كش ينتقل الدور.</li><li><b>تبديل:</b> تبدل مكاني قطعتين من قطعك غير الملك، بشرط ألا يصبح أي ملك في كش؛ وتتحدث حقوق التبييت إذا شاركت قلعة.</li><li><b>إحياء جندي:</b> إذا أُخذ جندي منك تضع جندياً على مربع فارغ في صف بداية جنودك دون وضع ملك الخصم في كش. إذا تعذر ذلك تتحول البطاقة إلى حركة إضافية.</li><li>إذا بدأت دورك في كش تسحب البطاقة أولاً، ثم يجب أن تخرج حركتك من الكش. سحب البطاقة عشوائي من الخادم في غرفة الصديق ويُحفظ عند تحديث الصفحة.</li></ul>'],
-    en:['Chess rules','<ul><li>Each piece moves by its usual rules; you may never leave your king in check.</li><li><b>Castling:</b> the king moves two squares toward a rook and the rook jumps beside it, only if neither has moved and the king does not pass through check.</li><li><b>En passant:</b> a pawn that advances two squares beside yours may be captured as if it advanced one, only on the next move.</li><li><b>Promotion:</b> a pawn reaching the last rank becomes a queen, rook, bishop or knight.</li><li><b>Draws:</b> stalemate, agreement, threefold repetition, the fifty-move rule, or insufficient material.</li><li>The game ends by checkmate, resignation, or running out of time when a clock is used.</li></ul><h3>Dice mode 🎲</h3><ul><li>At the start of your turn, click the die beside the board. A random number from 1 to 6 appears, and you play that many legal moves in a row before the turn passes.</li><li>Piece movement rules are unchanged, and you may never leave your king in check after any move.</li><li>If you give <b>check</b> mid-sequence, your turn ends immediately and remaining moves are forfeited so your opponent can respond. Checkmate ends the game at once.</li><li>En passant is available only as the first move of the turn after a double pawn push.</li><li>The roll is generated randomly by the server, seen by both players, and cannot be re-rolled or changed by refreshing.</li></ul><h3>Luck Cards 🃏</h3><ul><li>At the start of your turn, click the deck beside the board to draw one random card seen by both players, resolve it, then move. No move before drawing and no re-draws.</li><li><b>Extra Move:</b> play two moves; check with the first ends the turn at once and checkmate ends the game.</li><li><b>Shield:</b> choose one of your pieces except the king; it cannot be captured on your opponent’s next turn, including en passant. The shield follows it if it moves and expires after that turn.</li><li><b>Freeze:</b> choose an opponent piece except the king; it cannot move on their next turn. If they then have no allowed moves in check it is checkmate; if not in check, the turn passes.</li><li><b>Swap:</b> swap two of your pieces except the king, provided neither king ends in check; castling rights update if a rook is involved.</li><li><b>Revive Pawn:</b> if one of your pawns was captured, place a pawn on an empty square of your pawn-start rank without checking the opponent king. If impossible, the card becomes Extra Move.</li><li>If you start your turn in check you still draw first, then your move must get out of check. In a friend room the draw is server-random and survives refreshing.</li></ul>'],
+    ar:['قوانين الشطرنج','<ul><li>تتحرك كل قطعة حسب قوانينها المعتادة، ولا يجوز أبداً ترك ملكك في كش.</li><li><b>التبييت:</b> يتحرك الملك مربعين باتجاه قلعة وتقفز القلعة بجانبه، فقط إذا لم يتحرك أي منهما ولم يمر الملك بكش.</li><li><b>الأخذ بالتجاوز:</b> البيدق الذي يتقدم مربعين بجانب بيدقك يمكن أخذه كأنه تقدم مربعاً واحداً، في الحركة التالية فقط.</li><li><b>الترقية:</b> البيدق الذي يصل للصف الأخير يصبح وزيراً أو قلعة أو فيلاً أو حصاناً.</li><li><b>التعادل:</b> جمود الملك، الاتفاق، تكرار الوضع ثلاث مرات، قاعدة الخمسين حركة، أو عدم كفاية القطع.</li><li>تنتهي المباراة بكش ملك أو الاستسلام أو انتهاء الوقت عند وجود ساعة.</li></ul><h3>وضع النرد 🎲</h3><ul><li>في بداية دورك تكبس حجر النرد بجانب الرقعة، فيظهر رقم عشوائي من 1 إلى 6، وتلعب هذا العدد من الحركات القانونية ورا بعضها قبل انتقال الدور.</li><li>قوانين حركة القطع لا تتغير، ولا يجوز ترك ملكك في كش بعد أي حركة.</li><li>إذا عملت <b>كش</b> في نص حركاتك ينتهي دورك فوراً وتسقط الحركات الباقية، ليرد خصمك على الكش. والكش مات ينهي المباراة فوراً.</li><li>الأخذ بالتجاوز متاح فقط كأول حركة في الدور الذي يلي تقدم البيدق مربعين.</li><li>رمية النرد عشوائية من الخادم ويراها الطرفان، ولا يمكن إعادتها أو تغييرها بتحديث الصفحة.</li></ul><h3>بطاقات الحظ 🃏</h3><ul><li>في بداية دورك تكبس رزمة البطاقات بجانب الرقعة فتسحب بطاقة عشوائية واحدة يراها الطرفان، ثم تنفذها وتلعب حركتك. لا حركة قبل السحب، ولا إعادة سحب.</li><li><b>حركة إضافية:</b> تلعب حركتين؛ الكش في الأولى ينهي الدور فوراً، والكش مات يفتح ورقة الفرصة الأخيرة.</li><li><b>درع:</b> تختار قطعة من قطعك غير الملك، فلا يمكن أخذها في دور الخصم التالي، ولو بالأخذ بالتجاوز. الدرع يتبع القطعة إذا تحركت وينتهي بعد دور الخصم.</li><li><b>تجميد:</b> تختار قطعة خصم غير الملك، فلا تتحرك في دوره التالي. إذا لم تبقَ له حركات مسموحة وهو في كش فهو كش مات يفتح الفرصة الأخيرة، وإن لم يكن في كش ينتقل الدور.</li><li><b>تبديل:</b> تبدل مكاني قطعتين من قطعك غير الملك، بشرط ألا يصبح أي ملك في كش؛ وتتحدث حقوق التبييت إذا شاركت قلعة.</li><li><b>إحياء جندي:</b> إذا أُخذ جندي منك تضع جندياً على مربع فارغ في صف بداية جنودك دون وضع ملك الخصم في كش. إذا تعذر ذلك تتحول البطاقة إلى حركة إضافية.</li><li>إذا بدأت دورك في كش تسحب البطاقة أولاً، ثم يجب أن تخرج حركتك من الكش. سحب البطاقة عشوائي من الخادم في غرفة الصديق ويُحفظ عند تحديث الصفحة.</li><li><b>قنبلة 💣:</b> تفجّر قطعة خصم غير الملك والوزير. القطعة المحمية بالدرع لا تنفجر، ولا يجوز أن يكشف الانفجار ملكك أو يعمل كش على ملك الخصم.</li><li><b>سرقة دور 🧲:</b> خصمك يخسر دوره التالي وتلعب مرة ثانية. إذا عملت كش في دور السرقة، يرد الخصم على الكش أولاً ويتخطى دوره الذي بعده.</li><li><b>ترقية فورية 👑:</b> جندي من جنودك يصبح وزيراً في مكانه، بشرط ألا يعمل كش على ملك الخصم.</li><li><b>عاصفة 🌀:</b> كل القطع ما عدا الملوك تتحرك مربعاً عشوائياً دون أخذ أي قطعة، والنتيجة لا تترك أي ملك في كش. إذا لم يوجد ترتيب آمن لا يتحرك شيء.</li><li><b>درع الملك 👑🛡️:</b> درع محفوظ يبقى مع ملكك (واحد كحد أقصى؛ سحبه مرة ثانية يتحول لحركة إضافية). عند الكش مات ينكسر الدرع ويهرب ملكك لمربع آمن تختاره، ثم تكمل دورك عادياً. إذا لم يوجد مربع آمن تسحب ورقة الفرصة الأخيرة.</li><li><b>تبديل مع الخصم 🔄:</b> تبدل قطعة من قطعك بقطعة خصم من نفس النوع غير الملك، دون وضع أي ملك في كش.</li><li><b>ضباب الحرب 🌫️:</b> في دور الخصم التالي يرى فقط المربعات على بعد مربع واحد من قطعه، وباقي قطعك مخفية عنه فعلياً من الخادم. ينتهي الضباب بعد دوره. ضد الكمبيوتر، الكمبيوتر المضبَّب يلعب حركة عشوائية.</li><li><b>البوابات 🌀:</b> تظهر بوابتان على مربعين فارغين يراهما الطرفان. القطعة التي تقف على بوابة تنتقل للثانية إذا كانت فارغة ولا يترك الانتقال ملكك في كش؛ عندها تختفي البوابتان. إذا كانت الثانية مشغولة أو غير آمنة لا انتقال وتبقى البوابتان.</li><li><b>ورقة الفرصة الأخيرة ⚡:</b> الكش مات لا ينهي مباراة البطاقات فوراً. درع الملك المحفوظ ينقذك أولاً إن وجد، وإلا تسحب ورقة أخيرة واحدة: القنبلة على القطعة المهاجمة (حتى الوزير)، التجميد للمهاجم فيرتفع الكش، التبديل أو إحياء جندي لحجب الكش، العاصفة، أو هرب الملك بالدرع/البوابة قد تنقذك. حركة إضافية ودرع قطعة وسرقة وترقية وضباب لا تنقذ. إذا نجوت تكمل دورك وتسحب بطاقة عادية؛ وإلا تنتهي المباراة كش مات. الساعة تتوقف أثناء الفرصة الأخيرة.</li><li>أي بطاقة بلا هدف صالح تتحول إلى حركة إضافية مع تنبيه واضح.</li></ul>'],
+    en:['Chess rules','<ul><li>Each piece moves by its usual rules; you may never leave your king in check.</li><li><b>Castling:</b> the king moves two squares toward a rook and the rook jumps beside it, only if neither has moved and the king does not pass through check.</li><li><b>En passant:</b> a pawn that advances two squares beside yours may be captured as if it advanced one, only on the next move.</li><li><b>Promotion:</b> a pawn reaching the last rank becomes a queen, rook, bishop or knight.</li><li><b>Draws:</b> stalemate, agreement, threefold repetition, the fifty-move rule, or insufficient material.</li><li>The game ends by checkmate, resignation, or running out of time when a clock is used.</li></ul><h3>Dice mode 🎲</h3><ul><li>At the start of your turn, click the die beside the board. A random number from 1 to 6 appears, and you play that many legal moves in a row before the turn passes.</li><li>Piece movement rules are unchanged, and you may never leave your king in check after any move.</li><li>If you give <b>check</b> mid-sequence, your turn ends immediately and remaining moves are forfeited so your opponent can respond. Checkmate ends the game at once.</li><li>En passant is available only as the first move of the turn after a double pawn push.</li><li>The roll is generated randomly by the server, seen by both players, and cannot be re-rolled or changed by refreshing.</li></ul><h3>Luck Cards 🃏</h3><ul><li>At the start of your turn, click the deck beside the board to draw one random card seen by both players, resolve it, then move. No move before drawing and no re-draws.</li><li><b>Extra Move:</b> play two moves; check with the first ends the turn at once, and checkmate opens the last-chance card.</li><li><b>Shield:</b> choose one of your pieces except the king; it cannot be captured on your opponent’s next turn, including en passant. The shield follows it if it moves and expires after that turn.</li><li><b>Freeze:</b> choose an opponent piece except the king; it cannot move on their next turn. If they then have no allowed moves in check it is checkmate opening the last chance; if not in check, the turn passes.</li><li><b>Swap:</b> swap two of your pieces except the king, provided neither king ends in check; castling rights update if a rook is involved.</li><li><b>Revive Pawn:</b> if one of your pawns was captured, place a pawn on an empty square of your pawn-start rank without checking the opponent king. If impossible, the card becomes Extra Move.</li><li>If you start your turn in check you still draw first, then your move must get out of check. In a friend room the draw is server-random and survives refreshing.</li><li><b>Bomb 💣:</b> blow up an opponent piece except king and queen. A shielded piece cannot be bombed, and the blast may not expose your king or check theirs.</li><li><b>Steal Turn 🧲:</b> your opponent skips their next turn and you play again. If you give check on the steal turn, they answer the check first and skip the turn after.</li><li><b>Instant Promotion 👑:</b> one of your pawns becomes a queen in place, provided it does not check the opponent king.</li><li><b>Storm 🌀:</b> every non-king piece shifts one random square with no captures, and neither king is left in check. If no safe layout exists, nothing moves.</li><li><b>King Shield 👑🛡️:</b> a stored shield stays on your king (max one; drawing it again becomes Extra Move). On checkmate it breaks and your king escapes to a safe square you choose, then your normal turn continues. With no safe square you draw the last-chance card instead.</li><li><b>Swap with Opponent 🔄:</b> swap your piece with an opponent piece of the same type, kings excluded, without checking either king.</li><li><b>Fog of War 🌫️:</b> on your opponent’s next turn they only see squares within one square of their own pieces; your other pieces are hidden from them by the server itself. Fog ends after that turn. Vs the computer, a fogged computer plays a random move.</li><li><b>Portals 🌀:</b> two portals appear on empty squares, visible to both. A piece landing on one teleports to the other if it is empty and the teleport does not leave your king in check; the portals then disappear. If the other side is occupied or unsafe there is no teleport and the portals stay.</li><li><b>Last-Chance Card ⚡:</b> checkmate does not end a Luck Cards game at once. A stored King Shield saves you first if you have one; otherwise you draw one final card: Bomb on the mating piece (even a queen), Freeze the attacker to lift the check, Swap or Revive to block, Storm, or a King Shield/Portal escape may save you. Extra Move, piece Shield, Steal, Promotion and Fog cannot. If you survive you continue your turn and draw a normal card; otherwise the game ends in checkmate. The clock pauses during the last chance.</li><li>Any card with no valid target becomes an Extra Move with a clear notice.</li></ul>'],
   },
   how: {
-    ar:['طريقة اللعب','<ul><li><b>اختيار الوضع:</b> داخل اللعب ضد الكمبيوتر وداخل اللعب مع صديق تختار قبل البدء: <b>كلاسيكي</b> أو <b>بالنرد</b> أو <b>ببطاقات الحظ</b>. في غرفة الصديق يحدد المنشئ الوضع قبل الإنشاء، ومن يدخل برابط الدعوة يدخل الغرفة بنفس وضعها مباشرة.</li><li><b>ضد الكمبيوتر:</b> اختر الوضع والمستوى واللون وابدأ. زر التحليل المفتوح يظهر أفضل حركة بشفافية.</li><li><b>مع صديق:</b> أنشئ غرفة وأرسل رابط الدعوة أو شارك كود الغرفة، فيدخل صديقك المباراة مباشرة.</li><li><b>النرد:</b> لما يجي دورك اكبس حجر النرد في المربع أعلى الرقعة، والعب عدد الحركات الذي ظهر لك. العدّاد يبين الحركات الباقية للطرفين.</li><li><b>بطاقات الحظ:</b> اكبس رزمة البطاقات أعلى الرقعة في بداية دورك، واختر الهدف إذا طلبت البطاقة ذلك؛ الأهداف الصالحة مضيئة، والدرع والتجميد ظاهران بشارة للطرفين.</li><li><b>تثبيت التطبيق:</b> اكبس «ثبّت التطبيق» عندما يظهر الزر. على آيفون وآيباد: زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية». التطبيق يحتاج إنترنت للعب مع صديق.</li><li><b>الذكاء داخل المباراة:</b> فعّل الخيار قبل اللعب إن أردت، وداخل الرقعة زر «أنا ألعب / الذكاء الاصطناعي يلعب» يشغّله ويطفئه متى أردت، وخصمك يرى دائماً من يلعب من كل جهة. في وضع النرد يرمي الذكاء النرد ويلعب حركاته بنفسه، وفي بطاقات الحظ يسحب البطاقة وينفذها ويلعب بنفسه.</li><li>حرّك بالكبس على القطعة ثم المربع الهدف، أو بالسحب؛ واللمس يعمل على الهاتف.</li><li>إذا انقطع الاتصال أو حدّثت الصفحة تعود تلقائياً لمكانك والوضعية الدقيقة، بما فيها رمية النرد والحركات الباقية.</li></ul>'],
-    en:['How to play','<ul><li><b>Choosing the mode:</b> inside both Play vs Computer and Play with a Friend, choose before starting: <b>Classic</b>, <b>Dice</b> or <b>Luck Cards</b>. In a friend room the creator picks the mode before creating it, and anyone joining by invite link enters that room directly in its mode.</li><li><b>Vs the computer:</b> pick the mode, level and colour and start. The open-analysis button shows the best move transparently.</li><li><b>With a friend:</b> create a room and send the invite link or share the room code; your friend joins the game directly.</li><li><b>Dice:</b> on your turn, click the die in the square at the top corner of the board and play the number of moves shown. The counter shows remaining moves to both players.</li><li><b>Luck Cards:</b> click the deck at the top corner of the board at the start of your turn and choose a target if the card asks; valid targets are highlighted, and shield/freeze badges are visible to both players.</li><li><b>Install the app:</b> tap “Install app” when the button appears. On iPhone/iPad: Share in Safari, then “Add to Home Screen”. The app needs internet for friend games.</li><li><b>AI in the game:</b> enable the option before playing if you like; inside the board, the “I play / AI plays” switch turns it on and off whenever you want, and your opponent always sees who is playing each side. In Dice mode the AI rolls and plays its moves itself; in Luck Cards it draws, resolves the card and moves itself.</li><li>Move by clicking a piece then its destination, or by dragging; touch works on phones.</li><li>If the connection drops or you refresh, you return automatically to your seat and the exact position, including the dice roll and remaining moves.</li></ul>'],
+    ar:['طريقة اللعب','<ul><li><b>اختيار الوضع:</b> داخل اللعب ضد الكمبيوتر وداخل اللعب مع صديق تختار قبل البدء: <b>كلاسيكي</b> أو <b>بالنرد</b> أو <b>ببطاقات الحظ</b>. في غرفة الصديق يحدد المنشئ الوضع قبل الإنشاء، ومن يدخل برابط الدعوة يدخل الغرفة بنفس وضعها مباشرة.</li><li><b>ضد الكمبيوتر:</b> اختر الوضع والمستوى واللون وابدأ. زر التحليل المفتوح يظهر أفضل حركة بشفافية.</li><li><b>مع صديق:</b> أنشئ غرفة وأرسل رابط الدعوة أو شارك كود الغرفة، فيدخل صديقك المباراة مباشرة.</li><li><b>النرد:</b> لما يجي دورك اكبس حجر النرد في المربع أعلى الرقعة، والعب عدد الحركات الذي ظهر لك. العدّاد يبين الحركات الباقية للطرفين.</li><li><b>بطاقات الحظ:</b> اكبس رزمة البطاقات أعلى الرقعة في بداية دورك، واختر الهدف إذا طلبت البطاقة ذلك؛ الأهداف الصالحة مضيئة، والدرع والتجميد ظاهران بشارة للطرفين.</li><li><b>تثبيت التطبيق:</b> اكبس «ثبّت التطبيق» عندما يظهر الزر. على آيفون وآيباد: زر المشاركة في Safari ثم «إضافة إلى الشاشة الرئيسية». التطبيق يحتاج إنترنت للعب مع صديق.</li><li><b>الذكاء داخل المباراة:</b> فعّل الخيار قبل اللعب إن أردت، وداخل الرقعة زر «أنا ألعب / الذكاء الاصطناعي يلعب» يشغّله ويطفئه متى أردت، وخصمك يرى دائماً من يلعب من كل جهة. في وضع النرد يرمي الذكاء النرد ويلعب حركاته بنفسه، وفي بطاقات الحظ يسحب البطاقة وينفذها ويلعب بنفسه.</li><li>حرّك بالكبس على القطعة ثم المربع الهدف، أو بالسحب؛ واللمس يعمل على الهاتف.</li><li><b>الشات 💬:</b> في مباراة الصديق بكل الأوضاع يوجد شات صغير في اللوحة الجانبية؛ اكتب رسالة أو اكبس عبارة سريعة، وتصل صديقك فوراً وتبقى عند تحديث الصفحة وحتى بعد مباراة الإعادة.</li><li><b>الكش مات بالبطاقات:</b> لا تستسلم بسرعة! درع الملك المحفوظ أو ورقة الفرصة الأخيرة قد ينقذك، والساعة تتوقف أثناءها.</li><li>إذا انقطع الاتصال أو حدّثت الصفحة تعود تلقائياً لمكانك والوضعية الدقيقة، بما فيها رمية النرد والحركات الباقية.</li></ul>'],
+    en:['How to play','<ul><li><b>Choosing the mode:</b> inside both Play vs Computer and Play with a Friend, choose before starting: <b>Classic</b>, <b>Dice</b> or <b>Luck Cards</b>. In a friend room the creator picks the mode before creating it, and anyone joining by invite link enters that room directly in its mode.</li><li><b>Vs the computer:</b> pick the mode, level and colour and start. The open-analysis button shows the best move transparently.</li><li><b>With a friend:</b> create a room and send the invite link or share the room code; your friend joins the game directly.</li><li><b>Dice:</b> on your turn, click the die in the square at the top corner of the board and play the number of moves shown. The counter shows remaining moves to both players.</li><li><b>Luck Cards:</b> click the deck at the top corner of the board at the start of your turn and choose a target if the card asks; valid targets are highlighted, and shield/freeze badges are visible to both players.</li><li><b>Install the app:</b> tap “Install app” when the button appears. On iPhone/iPad: Share in Safari, then “Add to Home Screen”. The app needs internet for friend games.</li><li><b>AI in the game:</b> enable the option before playing if you like; inside the board, the “I play / AI plays” switch turns it on and off whenever you want, and your opponent always sees who is playing each side. In Dice mode the AI rolls and plays its moves itself; in Luck Cards it draws, resolves the card and moves itself.</li><li>Move by clicking a piece then its destination, or by dragging; touch works on phones.</li><li><b>Chat 💬:</b> in a friend game in every mode there is a small chat in the side panel; type a message or tap a quick phrase and it reaches your friend instantly, surviving refresh and even a rematch.</li><li><b>Checkmate in Luck Cards:</b> do not give up fast! A stored King Shield or the last-chance card may save you, and the clock pauses during it.</li><li>If the connection drops or you refresh, you return automatically to your seat and the exact position, including the dice roll and remaining moves.</li></ul>'],
   },
   support: {
-    ar:['الدعم','<ul><li><b>صديقي لا يستطيع الدخول:</b> تأكد أن رابط الدعوة نُسخ كاملاً وأن الغرفة ليس فيها لاعبان أصلاً.</li><li><b>انقطع الاتصال:</b> أبقِ التبويب مفتوحاً؛ تعيد اللعبة الاتصال وتستعيد مباراتك. تحديث الصفحة آمن أيضاً.</li><li><b>رُفض الكود:</b> الأكواد 8 رموز دون مسافات.</li><li><b>لا أستطيع التحرك في وضع النرد:</b> اكبس حجر النرد أولاً في بداية دورك، ثم العب عدد الحركات الظاهر.</li><li><b>الذكاء يلعب مكاني وأريد العودة:</b> أطفئ زر «أنا ألعب / الذكاء الاصطناعي يلعب» في اللوحة الجانبية، فيعود التحكم إليك فوراً ولو في نص حركات النرد.</li><li><b>لا أستطيع التحرك في بطاقات الحظ:</b> اسحب بطاقة أولاً، وإذا طلبت هدفاً اختر مربعاً مضيئاً. القطعة المحمية بالدرع لا يمكن أخذها، والمجمدة لا يمكن تحريكها في ذلك الدور.</li><li><b>زر التثبيت لا يظهر:</b> قد يكون التطبيق مثبتاً أصلاً، أو المتصفح لا يدعم التثبيت؛ على آيفون استخدم المشاركة ثم «إضافة إلى الشاشة الرئيسية».</li><li><b>المحرك بطيء:</b> مستوى الخبير يفكر أكثر عمداً؛ جرّب مستوى أخف على الأجهزة الضعيفة.</li></ul>'],
-    en:['Support','<ul><li><b>My friend cannot join:</b> check the invite link was copied in full and the room does not already have two players.</li><li><b>Connection dropped:</b> keep the tab open; the game reconnects and restores your match. Refreshing is safe too.</li><li><b>Code rejected:</b> codes are 8 characters with no spaces.</li><li><b>I cannot move in Dice mode:</b> click the die first at the start of your turn, then play the number of moves shown.</li><li><b>The AI is playing for me and I want back:</b> turn off the “I play / AI plays” switch in the side panel; control returns instantly, even mid-dice-sequence.</li><li><b>I cannot move in Luck Cards:</b> draw first, and if the card asks for a target choose a highlighted square. A shielded piece cannot be captured and a frozen piece cannot move that turn.</li><li><b>No install button:</b> the app may already be installed or the browser may not support installing; on iPhone use Share, then “Add to Home Screen”.</li><li><b>Engine feels slow:</b> the Expert level thinks longer on purpose; try a lighter level on weak devices.</li></ul>'],
+    ar:['الدعم','<ul><li><b>صديقي لا يستطيع الدخول:</b> تأكد أن رابط الدعوة نُسخ كاملاً وأن الغرفة ليس فيها لاعبان أصلاً.</li><li><b>انقطع الاتصال:</b> أبقِ التبويب مفتوحاً؛ تعيد اللعبة الاتصال وتستعيد مباراتك. تحديث الصفحة آمن أيضاً.</li><li><b>رُفض الكود:</b> الأكواد 8 رموز دون مسافات.</li><li><b>لا أستطيع التحرك في وضع النرد:</b> اكبس حجر النرد أولاً في بداية دورك، ثم العب عدد الحركات الظاهر.</li><li><b>الذكاء يلعب مكاني وأريد العودة:</b> أطفئ زر «أنا ألعب / الذكاء الاصطناعي يلعب» في اللوحة الجانبية، فيعود التحكم إليك فوراً ولو في نص حركات النرد.</li><li><b>لا أستطيع التحرك في بطاقات الحظ:</b> اسحب بطاقة أولاً، وإذا طلبت هدفاً اختر مربعاً مضيئاً. القطعة المحمية بالدرع لا يمكن أخذها، والمجمدة لا يمكن تحريكها في ذلك الدور.</li><li><b>زر التثبيت لا يظهر:</b> قد يكون التطبيق مثبتاً أصلاً، أو المتصفح لا يدعم التثبيت؛ على آيفون استخدم المشاركة ثم «إضافة إلى الشاشة الرئيسية».</li><li><b>الرقعة مضببة وقطع الخصم مختفية:</b> هذا ضباب الحرب 🌫️ في دورك؛ ترى فقط قرب قطعك وينتهي بعد دورك.</li><li><b>عملت كش مات ولم تنتهِ المباراة:</b> ببطاقات الحظ يأتي درع الملك أو ورقة الفرصة الأخيرة أولاً؛ انتظر نتيجتها.</li><li><b>رسالة الشات لم تصل:</b> الحد 200 حرف، والإرسال السريع جداً يتوقف مؤقتاً؛ انتظر ثواني وحاول مجدداً.</li><li><b>المحرك بطيء:</b> مستوى الخبير يفكر أكثر عمداً؛ جرّب مستوى أخف على الأجهزة الضعيفة.</li></ul>'],
+    en:['Support','<ul><li><b>My friend cannot join:</b> check the invite link was copied in full and the room does not already have two players.</li><li><b>Connection dropped:</b> keep the tab open; the game reconnects and restores your match. Refreshing is safe too.</li><li><b>Code rejected:</b> codes are 8 characters with no spaces.</li><li><b>I cannot move in Dice mode:</b> click the die first at the start of your turn, then play the number of moves shown.</li><li><b>The AI is playing for me and I want back:</b> turn off the “I play / AI plays” switch in the side panel; control returns instantly, even mid-dice-sequence.</li><li><b>I cannot move in Luck Cards:</b> draw first, and if the card asks for a target choose a highlighted square. A shielded piece cannot be captured and a frozen piece cannot move that turn.</li><li><b>No install button:</b> the app may already be installed or the browser may not support installing; on iPhone use Share, then “Add to Home Screen”.</li><li><b>The board is foggy and enemy pieces vanished:</b> that is Fog of War 🌫️ on your turn; you only see near your pieces and it ends after your turn.</li><li><b>I checkmated but the game did not end:</b> in Luck Cards the King Shield or last-chance card comes first; wait for its result.</li><li><b>Chat message did not send:</b> the limit is 200 characters and very fast sending pauses briefly; wait a few seconds and retry.</li><li><b>Engine feels slow:</b> the Expert level thinks longer on purpose; try a lighter level on weak devices.</li></ul>'],
   },
 };
 
@@ -220,7 +282,7 @@ if (settings.lang !== 'ar' && settings.lang !== 'en') settings.lang = 'ar';
 const t = (k) => (STR[settings.lang] && STR[settings.lang][k]) || STR.ar[k] || k;
 function saveSettings(){ localStorage.setItem('chessKings.settings', JSON.stringify(settings)); }
 
-const GLYPH = { k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+const GLYPH = { k:'♚︎', q:'♛︎', r:'♜︎', b:'♝︎', n:'♞︎', p:'♟︎' }; // U+FE0E: text presentation, never emoji
 const LEVELS = {
   beginner:     { skill:0,  depth:1,  movetime:150 },
   intermediate: { skill:6,  depth:6,  movetime:500 },
@@ -260,6 +322,10 @@ let localTurnSeq = 0;
 let localPositionCounts = {};
 let undoSnapshots = [];
 let computerGeneration = 0;  // bumped to discard in-flight computer turns
+let chatCollapsed = false;
+let chatSeenCount = 0;
+let chatRenderedCount = -1;
+let chatRenderedLang = '';
 
 /* ============ sound ============ */
 let audioCtx = null;
@@ -442,18 +508,27 @@ async function chooseEngineMove(fen, cfg, effects = []){
 function chooseCardTargetForAi(cards, fen){
   const validTargets = cards.validTargets || [];
   const validPairs = cards.validPairs || [];
-  if (cards.card === 'swap') {
+  if (cards.card === 'swap' || cards.card === 'swapOpp') {
     if (!validPairs.length) return null;
     return validPairs[Math.floor(Math.random() * validPairs.length)];
   }
   if (!validTargets.length) return null;
-  if (cards.card === 'shield' || cards.card === 'freeze') {
+  if (cards.phase === 'king_escape') {
+    return [validTargets[Math.floor(Math.random() * validTargets.length)]];
+  }
+  if (cards.card === 'bomb' || cards.card === 'shield' || cards.card === 'freeze') {
     const map = boardMapOf(fen);
     const values = { p:1, n:3, b:3, r:5, q:9, k:0 };
     const sorted = [...validTargets].sort((a, b) =>
       (values[map[b]?.type] || 0) - (values[map[a]?.type] || 0));
     // Mostly protect/freeze the most valuable piece, with some variety.
     return [sorted[Math.random() < 0.75 ? 0 : Math.floor(Math.random() * sorted.length)]];
+  }
+  if (cards.card === 'promote') {
+    // Promote the most advanced pawn.
+    const sorted = [...validTargets].sort((a, b) =>
+      Math.abs(Number(b[1]) - 4.5) - Math.abs(Number(a[1]) - 4.5));
+    return [sorted[0]];
   }
   return [validTargets[Math.floor(Math.random() * validTargets.length)]];
 }
@@ -487,7 +562,11 @@ function renderBoard(){
   const cards = currentGameMode === 'cards' ? currentCards() : null;
   const effectsBySquare = {};
   if (cards) for (const e of cards.effects || []) effectsBySquare[e.square] = e;
-  const cardTargets = cards && cards.phase === 'resolving' ? (cards.validTargets || []) : [];
+  const cardTargets = cards && ['resolving','last_chance_resolving','king_escape'].includes(cards.phase)
+    ? (cards.validTargets || []) : [];
+  const portalSquares = cards && cards.portals ? cards.portals.squares : [];
+  const fogged = iAmFogged();
+  const fogVisible = fogged ? fogVisibleSquaresOf(boardMapOf(chess.fen()), myColor) : null;
   for (let r = 0; r < 8; r++) {
     for (let f = 0; f < 8; f++) {
       const rank = orientation === 'w' ? 7 - r : r;
@@ -505,6 +584,8 @@ function renderBoard(){
       if (cardTargets.includes(name)) sq.classList.add('card-target');
       if (selectedCardTargets.includes(name)) sq.classList.add('card-selected');
       if (effectsBySquare[name]) sq.classList.add(effectsBySquare[name].kind === 'shield' ? 'shielded' : 'frozen');
+      if (portalSquares.includes(name)) sq.classList.add('portal');
+      if (fogged && !fogVisible.has(name)) sq.classList.add('fogged');
       if (settings.highlights) {
         const target = legalTargets.find((m) => m.to === name);
         if (target) {
@@ -515,12 +596,27 @@ function renderBoard(){
       }
       if (f === 0) { const c = document.createElement('span'); c.className = 'coord rank'; c.textContent = rank + 1; sq.appendChild(c); }
       if (r === 7) { const c = document.createElement('span'); c.className = 'coord file'; c.textContent = FILES[file]; sq.appendChild(c); }
-      if (piece) {
+      if (portalSquares.includes(name)) {
+        const portalMark = document.createElement('span');
+        portalMark.className = 'portal-mark';
+        portalMark.textContent = '🌀';
+        sq.appendChild(portalMark);
+      }
+      const hiddenByFog = fogged && piece && piece.color !== myColor && !fogVisible.has(name);
+      if (piece && !hiddenByFog) {
         const p = document.createElement('span');
         p.className = 'piece ' + piece.color;
         p.textContent = GLYPH[piece.type];
         p.dataset.square = name;
         sq.appendChild(p);
+        if (piece.type === 'k' && cards && cards.kingShield && cards.kingShield[piece.color]) {
+          const badge = document.createElement('span');
+          badge.className = 'effect-badge king-shield';
+          badge.textContent = '🛡️';
+          badge.title = t('kingShieldBadge');
+          badge.setAttribute('aria-label', badge.title);
+          sq.appendChild(badge);
+        }
         const effect = effectsBySquare[name];
         if (effect) {
           const badge = document.createElement('span');
@@ -583,12 +679,16 @@ function clockRemaining(){
 /* ============ dice + luck cards (local mirror of the server rules) ============ */
 const START_FEN = new Chess().fen();
 const otherColor = (c) => (c === 'w' ? 'b' : 'w');
-const CARD_TYPES = ['extra', 'shield', 'freeze', 'swap', 'revive'];
-const CARD_ICONS = { extra:'➕', shield:'🛡️', freeze:'❄️', swap:'🔀', revive:'♟️' };
+const CARD_TYPES = ['extra','shield','freeze','swap','revive','bomb','steal','promote','storm','kingShield','swapOpp','fog','portals'];
+const CARD_ICONS = { extra:'➕', shield:'🛡️', freeze:'❄️', swap:'🔀', revive:'♟︎', bomb:'💣', steal:'🧲',
+  promote:'👑', storm:'🌀', kingShield:'👑🛡️', swapOpp:'🔄', fog:'🌫️', portals:'🌀' };
+const INSTANT_CARDS = ['extra','steal','storm','kingShield','fog','portals'];
+const RESCUE_TARGET_CARDS = ['bomb','freeze','swap','swapOpp','revive'];
 function freshDiceState(){ return { phase:'awaiting_roll', turnColor:'w', value:null, remaining:0, rollId:0 }; }
 function freshCardsState(){
   return { phase:'awaiting_draw', turnColor:'w', card:null, originalCard:null, converted:false,
     remaining:0, drawId:0, target:null, targets:null, effects:[], lastEvent:null,
+    kingShield:{ w:false, b:false }, pendingSteals:[], fog:null, portals:null, lastChance:null,
     validTargets:[], validPairs:[] };
 }
 function freshCaptured(){ return { w:{p:0,n:0,b:0,r:0,q:0}, b:{p:0,n:0,b:0,r:0,q:0} }; }
@@ -644,18 +744,143 @@ function capturedSquareOf(move){
   return move.flags && move.flags.includes('e') ? move.to[0] + move.from[1] : move.to;
 }
 function constrainedMoves(chessObj, effects = []){
-  return chessObj.moves({ verbose:true }).filter((m) => {
+  const filter = (moves, realMap) => moves.filter((m) => {
+    if (m.captured === 'k') return false;
     if (effects.some((e) => e.kind === 'freeze' && e.color === m.color && e.square === m.from)) return false;
-    if (m.captured) {
-      const capSq = capturedSquareOf(m);
-      if (effects.some((e) => e.kind === 'shield' && e.color !== m.color && e.square === capSq)) return false;
-    }
+    const capSq = capturedSquareOf(m);
+    const capturedType = m.captured || (realMap && realMap[capSq] && realMap[capSq].color !== m.color ? realMap[capSq].type : null);
+    if (capturedType && effects.some((e) => e.kind === 'shield' && e.color !== m.color && e.square === capSq)) return false;
     return true;
   });
+  if (chessObj.inCheck()) {
+    const color = chessObj.turn();
+    const attackers = attackerSquaresOf(chessObj.fen(), color);
+    const lift = new Set(effects.filter((e) => e.kind === 'freeze' && e.liftsCheck && e.color === otherColor(color)).map((e) => e.square));
+    if (attackers.length && attackers.every((sq) => lift.has(sq))) {
+      const map = boardMapOf(chessObj.fen());
+      const realMap = { ...map };
+      for (const sq of attackers) delete map[sq];
+      try {
+        const moves = new Chess(fenFromBoardMap(map, chessObj.fen(), { castling:'-', enPassant:'-' }))
+          .moves({ verbose:true }).map((m) => {
+            const capSq = capturedSquareOf(m);
+            const real = realMap[capSq];
+            return real && real.color !== m.color && !m.captured ? { ...m, captured:real.type } : m;
+          });
+        return filter(moves, realMap);
+      } catch {}
+    }
+  }
+  return filter(chessObj.moves({ verbose:true }), null);
 }
 function isCheckForFen(fen, color){
   const parts = fen.split(' '); parts[1] = color; parts[3] = '-';
   try { return new Chess(parts.join(' ')).inCheck(); } catch { return false; }
+}
+const sqXY = (sq) => [sq.charCodeAt(0) - 97, Number(sq[1]) - 1];
+const xySq = (x, y) => FILES[x] + (y + 1);
+function isSquareAttackedBy(map, square, byColor){
+  const [x, y] = sqXY(square);
+  const at = (dx, dy) => {
+    const nx = x + dx, ny = y + dy;
+    return nx >= 0 && nx < 8 && ny >= 0 && ny < 8 ? map[xySq(nx, ny)] : null;
+  };
+  const pawnDy = byColor === 'w' ? -1 : 1;
+  for (const dx of [-1, 1]) { const pc = at(dx, pawnDy); if (pc && pc.color === byColor && pc.type === 'p') return true; }
+  for (const [dx, dy] of [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]]) {
+    const pc = at(dx, dy); if (pc && pc.color === byColor && pc.type === 'n') return true;
+  }
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+    if (!dx && !dy) continue;
+    const pc = at(dx, dy); if (pc && pc.color === byColor && pc.type === 'k') return true;
+  }
+  for (const { dirs, types } of [
+    { dirs:[[1,0],[-1,0],[0,1],[0,-1]], types:['r','q'] },
+    { dirs:[[1,1],[1,-1],[-1,1],[-1,-1]], types:['b','q'] },
+  ]) {
+    for (const [dx, dy] of dirs) {
+      let nx = x + dx, ny = y + dy;
+      while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+        const pc = map[xySq(nx, ny)];
+        if (pc) { if (pc.color === byColor && types.includes(pc.type)) return true; break; }
+        nx += dx; ny += dy;
+      }
+    }
+  }
+  return false;
+}
+function kingSquareOfMap(map, color){
+  return Object.keys(map).find((sq) => map[sq].type === 'k' && map[sq].color === color) || null;
+}
+function pieceAttacksSquare(map, from, to){
+  const piece = map[from];
+  if (!piece || from === to) return false;
+  const [x1, y1] = sqXY(from), [x2, y2] = sqXY(to);
+  const dx = x2 - x1, dy = y2 - y1;
+  if (piece.type === 'p') return Math.abs(dx) === 1 && dy === (piece.color === 'w' ? 1 : -1);
+  if (piece.type === 'n') return (Math.abs(dx) === 1 && Math.abs(dy) === 2) || (Math.abs(dx) === 2 && Math.abs(dy) === 1);
+  if (piece.type === 'k') return Math.max(Math.abs(dx), Math.abs(dy)) === 1;
+  const straight = dx === 0 || dy === 0, diagonal = Math.abs(dx) === Math.abs(dy);
+  if (piece.type === 'r' && !straight) return false;
+  if (piece.type === 'b' && !diagonal) return false;
+  if (piece.type === 'q' && !straight && !diagonal) return false;
+  const stepX = Math.sign(dx), stepY = Math.sign(dy);
+  let nx = x1 + stepX, ny = y1 + stepY;
+  while (nx !== x2 || ny !== y2) { if (map[xySq(nx, ny)]) return false; nx += stepX; ny += stepY; }
+  return true;
+}
+function attackerSquaresOf(fen, color){
+  const map = boardMapOf(fen);
+  const kingSq = kingSquareOfMap(map, color);
+  if (!kingSq) return [];
+  return Object.keys(map).filter((sq) => map[sq].color === otherColor(color) && pieceAttacksSquare(map, sq, kingSq)).sort();
+}
+function safeKingSquaresOf(fen, color){
+  const map = boardMapOf(fen);
+  const kingSq = kingSquareOfMap(map, color);
+  if (!kingSq) return [];
+  const out = [];
+  for (const file of FILES) for (let rank = 1; rank <= 8; rank++) {
+    const sq = file + rank;
+    if (map[sq]) continue;
+    const trial = { ...map };
+    delete trial[kingSq];
+    trial[sq] = { type:'k', color };
+    if (!isSquareAttackedBy(trial, sq, otherColor(color))) out.push(sq);
+  }
+  return out;
+}
+function fogVisibleSquaresOf(map, color){
+  const visible = new Set();
+  for (const sq of Object.keys(map)) {
+    if (map[sq].color !== color) continue;
+    const [x, y] = sqXY(sq);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) visible.add(xySq(nx, ny));
+    }
+  }
+  return visible;
+}
+/** Am I the fogged player right now? Friend mode: server already filters
+ *  the FEN; local computer mode: hide in the UI. Fog lifts for rescue. */
+function iAmFogged(){
+  const c = currentCards();
+  if (currentGameMode !== 'cards' || !c || !c.fog) return false;
+  if (c.fog.forColor !== myColor || c.turnColor !== myColor) return false;
+  return !['last_chance_draw','last_chance_resolving','king_escape'].includes(c.phase);
+}
+function swapOppPairsLocal(map, frozenSq, shieldSq, noCheckAfter){
+  const color = cardsState.turnColor, opp = otherColor(color);
+  const own = Object.keys(map).filter((sq) => map[sq].color === color && map[sq].type !== 'k' && !frozenSq.has(sq)).sort();
+  const theirs = Object.keys(map).filter((sq) => map[sq].color === opp && map[sq].type !== 'k' && !frozenSq.has(sq) && !shieldSq.has(sq)).sort();
+  const pairs = [];
+  for (const a of own) for (const b of theirs) {
+    if (map[a].type !== map[b].type) continue;
+    if (map[a].type === 'p' && (a[1] === '1' || a[1] === '8' || b[1] === '1' || b[1] === '8')) continue;
+    if (noCheckAfter({ ...map, [a]:map[b], [b]:map[a] })) pairs.push([a, b]);
+  }
+  return pairs;
 }
 function localCardValidTargets(){
   if (!cardsState || !cardsState.card) return { targets:[], pairs:[] };
@@ -663,9 +888,56 @@ function localCardValidTargets(){
   const map = boardMapOf(chess.fen());
   const frozenSq = new Set(cardsState.effects.filter((e) => e.kind === 'freeze').map((e) => e.square));
   const shieldSq = new Set(cardsState.effects.filter((e) => e.kind === 'shield').map((e) => e.square));
-  const card = cardsState.card;
+  const card = cardsState.card, phase = cardsState.phase;
+  const noCheckAfter = (trial) => {
+    const fen = fenFromBoardMap(trial, chess.fen(), { enPassant:'-' });
+    return !isCheckForFen(fen, color) && !isCheckForFen(fen, opp);
+  };
+  if (phase === 'king_escape') return { targets:safeKingSquaresOf(chess.fen(), color), pairs:[] };
+  if (phase === 'last_chance_resolving') {
+    if (card === 'bomb' || card === 'freeze') return { targets:attackerSquaresOf(chess.fen(), color), pairs:[] };
+    if (card === 'swap') {
+      const own = Object.keys(map).filter((sq) => map[sq].color === color && map[sq].type !== 'k' && !frozenSq.has(sq)).sort();
+      const pairs = [];
+      for (let i = 0; i < own.length; i++) for (let j = i + 1; j < own.length; j++) {
+        const a = own[i], b = own[j];
+        if ((map[a].type === 'p' && (b[1] === '1' || b[1] === '8')) ||
+            (map[b].type === 'p' && (a[1] === '1' || a[1] === '8'))) continue;
+        if (noCheckAfter({ ...map, [a]:map[b], [b]:map[a] })) pairs.push([a, b]);
+      }
+      return { targets:[...new Set(pairs.flat())].sort(), pairs };
+    }
+    if (card === 'swapOpp') {
+      const pairs = swapOppPairsLocal(map, frozenSq, shieldSq, noCheckAfter);
+      return { targets:[...new Set(pairs.flat())].sort(), pairs };
+    }
+    if (card === 'revive') {
+      if (!capturedLocal[opp].p) return { targets:[], pairs:[] };
+      const rank = color === 'w' ? '2' : '7', targets = [];
+      for (const file of FILES) {
+        const sq = file + rank;
+        if (map[sq]) continue;
+        if (noCheckAfter({ ...map, [sq]:{ type:'p', color } })) targets.push(sq);
+      }
+      return { targets, pairs:[] };
+    }
+    return { targets:[], pairs:[] };
+  }
   if (card === 'shield') return { targets:Object.keys(map).filter((sq) => map[sq].color === color && map[sq].type !== 'k' && !shieldSq.has(sq)).sort(), pairs:[] };
   if (card === 'freeze') return { targets:Object.keys(map).filter((sq) => map[sq].color === opp && map[sq].type !== 'k' && !frozenSq.has(sq)).sort(), pairs:[] };
+  if (card === 'bomb') {
+    return { targets:Object.keys(map).filter((sq) => {
+      if (map[sq].color !== opp || map[sq].type === 'k' || map[sq].type === 'q' || shieldSq.has(sq)) return false;
+      const trial = { ...map }; delete trial[sq];
+      return noCheckAfter(trial);
+    }).sort(), pairs:[] };
+  }
+  if (card === 'promote') {
+    return { targets:Object.keys(map).filter((sq) => {
+      if (map[sq].color !== color || map[sq].type !== 'p') return false;
+      return !isCheckForFen(fenFromBoardMap({ ...map, [sq]:{ type:'q', color } }, chess.fen(), { enPassant:'-' }), opp);
+    }).sort(), pairs:[] };
+  }
   if (card === 'revive') {
     if (!capturedLocal[opp].p) return { targets:[], pairs:[] };
     const rank = color === 'w' ? '2' : '7', targets = [];
@@ -684,45 +956,182 @@ function localCardValidTargets(){
       const a = own[i], b = own[j];
       if ((map[a].type === 'p' && (b[1] === '1' || b[1] === '8')) ||
           (map[b].type === 'p' && (a[1] === '1' || a[1] === '8'))) continue;
-      const fen = fenFromBoardMap({ ...map, [a]:map[b], [b]:map[a] }, chess.fen(), { enPassant:'-' });
-      if (!isCheckForFen(fen, color) && !isCheckForFen(fen, opp)) pairs.push([a, b]);
+      if (noCheckAfter({ ...map, [a]:map[b], [b]:map[a] })) pairs.push([a, b]);
     }
+    return { targets:[...new Set(pairs.flat())].sort(), pairs };
+  }
+  if (card === 'swapOpp') {
+    const pairs = swapOppPairsLocal(map, frozenSq, shieldSq, noCheckAfter);
     return { targets:[...new Set(pairs.flat())].sort(), pairs };
   }
   return { targets:[], pairs:[] };
 }
 function refreshLocalCardTargets(){
   if (!cardsState) return;
-  const valid = cardsState.phase === 'resolving' ? localCardValidTargets() : { targets:[], pairs:[] };
-  cardsState.validTargets = valid.targets;
-  cardsState.validPairs = valid.pairs;
+  const valid = ['resolving','last_chance_resolving','king_escape'].includes(cardsState.phase)
+    ? localCardValidTargets() : { targets:[], pairs:[] };
+  if (iAmFogged()) {
+    const map = boardMapOf(chess.fen());
+    const visible = fogVisibleSquaresOf(map, myColor);
+    const keep = (sq) => visible.has(sq) || !map[sq];
+    cardsState.validTargets = valid.targets.filter(keep);
+    cardsState.validPairs = valid.pairs.filter(([a, b]) => keep(a) && keep(b));
+  } else {
+    cardsState.validTargets = valid.targets;
+    cardsState.validPairs = valid.pairs;
+  }
 }
 function expireLocalCardEffects(endingTurnSeq){
-  if (cardsState) cardsState.effects = cardsState.effects.filter((e) => e.expiresAfterTurnSeq > endingTurnSeq);
+  if (!cardsState) return;
+  cardsState.effects = cardsState.effects.filter((e) => e.expiresAfterTurnSeq > endingTurnSeq);
+  if (cardsState.fog && cardsState.fog.expiresAfterTurnSeq <= endingTurnSeq) cardsState.fog = null;
 }
-function finishLocalCardsPass(color){
-  expireLocalCardEffects(localTurnSeq);
+function stormShuffleLocal(){
+  const map = boardMapOf(chess.fen());
+  const kings = {}, pieces = [];
+  for (const sq of Object.keys(map)) {
+    if (map[sq].type === 'k') kings[sq] = map[sq];
+    else pieces.push({ from:sq, piece:map[sq] });
+  }
+  const rand = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+  for (let attempt = 0; attempt < 300; attempt++) {
+    const order = [...pieces];
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    const next = { ...kings };
+    const assignment = new Map();
+    let failed = false;
+    for (const { from, piece } of order) {
+      const [x, y] = sqXY(from);
+      const candidates = [];
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx > 7 || ny < 0 || ny > 7) continue;
+        const sq = xySq(nx, ny);
+        if (next[sq]) continue;
+        if (piece.type === 'p' && (ny === 0 || ny === 7)) continue;
+        candidates.push(sq);
+      }
+      let dest = null;
+      if (candidates.length) dest = candidates[rand(candidates.length)];
+      else if (!next[from]) dest = from;
+      else { failed = true; break; }
+      next[dest] = piece;
+      assignment.set(from, dest);
+    }
+    if (failed) continue;
+    const fen = fenFromBoardMap(next, chess.fen(), { castling:'-', enPassant:'-' });
+    if (isCheckForFen(fen, 'w') || isCheckForFen(fen, 'b')) continue;
+    let moved = 0;
+    for (const [from, dest] of assignment) if (from !== dest) moved++;
+    for (const e of cardsState.effects) if (assignment.has(e.square)) e.square = assignment.get(e.square);
+    chess = new Chess(fenFromBoardMap(next, chess.fen(), {
+      castling:'-', enPassant:'-', halfmove:Number(chess.fen().split(' ')[4] || 0) + 1,
+    }));
+    return moved;
+  }
+  return 0;
+}
+function advanceLocalCardsTurn(color, oppInCheck){
+  const endingTurnSeq = localTurnSeq;
+  expireLocalCardEffects(endingTurnSeq);
   localTurnSeq++;
+  let nextColor = otherColor(color);
+  const stealIdx = cardsState.pendingSteals.findIndex((st) =>
+    st.skipColor === nextColor && !(st.stealTurnSeq === endingTurnSeq && oppInCheck));
+  if (stealIdx >= 0) {
+    cardsState.pendingSteals.splice(stealIdx, 1);
+    nextColor = color;
+    for (const e of cardsState.effects) e.expiresAfterTurnSeq++;
+    if (cardsState.fog) cardsState.fog.expiresAfterTurnSeq++;
+    cardsState.lastEvent = { type:'stealSkip', color, skipped:otherColor(color) };
+    chess = new Chess(flipFenTurn(chess.fen(), true, color === 'b' ? -1 : 0));
+  }
   cardsState.phase = 'awaiting_draw'; cardsState.card = null; cardsState.originalCard = null;
   cardsState.converted = false; cardsState.remaining = 0; cardsState.target = null; cardsState.targets = null;
-  cardsState.turnColor = otherColor(color);
+  cardsState.turnColor = nextColor;
+  cardsState.lastChance = null;
+  refreshLocalCardTargets();
+  maybeEnterLocalMateFlow();
+  return nextColor;
+}
+function finishLocalCardsPass(color){
   cardsState.lastEvent = { type:'frozenPass', color };
   const parts = chess.fen().split(' ');
   parts[1] = otherColor(color); parts[3] = '-';
   if (color === 'b') parts[5] = String(Number(parts[5] || 1) + 1);
   chess = new Chess(parts.join(' '));
+  advanceLocalCardsTurn(color, false);
+  if (cardsState.phase === 'awaiting_draw') cardsState.lastEvent = { type:'frozenPass', color };
+}
+function isLocalMated(color){
+  return chess.turn() === color && chess.inCheck() &&
+    constrainedMoves(chess, cardsState.effects).length === 0;
+}
+function enterLocalMateFlow(color){
+  cardsState.pendingSteals = [];
+  cardsState.turnColor = color;
+  cardsState.remaining = 0;
+  if (cardsState.kingShield[color]) {
+    cardsState.kingShield[color] = false;
+    if (safeKingSquaresOf(chess.fen(), color).length) {
+      cardsState.phase = 'king_escape';
+      cardsState.card = 'kingShield'; cardsState.originalCard = 'kingShield';
+      cardsState.converted = false; cardsState.target = null; cardsState.targets = null;
+      cardsState.lastChance = { color, via:'shield', card:'kingShield' };
+      cardsState.lastEvent = { type:'kingShieldTrigger', color };
+      refreshLocalCardTargets();
+      return true;
+    }
+    cardsState.lastEvent = { type:'kingShieldFailed', color };
+  }
+  cardsState.phase = 'last_chance_draw';
+  cardsState.card = null; cardsState.originalCard = null; cardsState.converted = false;
+  cardsState.target = null; cardsState.targets = null;
+  cardsState.lastChance = { color, via:'card', card:null };
+  if (!cardsState.lastEvent || cardsState.lastEvent.type !== 'kingShieldFailed') {
+    cardsState.lastEvent = { type:'lastChance', color };
+  }
   refreshLocalCardTargets();
+  return true;
+}
+function maybeEnterLocalMateFlow(){
+  if (currentGameMode !== 'cards' || !cardsState || computerOver) return false;
+  if (cardsState.phase !== 'awaiting_draw') return false;
+  if (!isLocalMated(cardsState.turnColor)) return false;
+  return enterLocalMateFlow(cardsState.turnColor);
+}
+function evaluateLocalRescue(color){
+  if (chess.inCheck() && constrainedMoves(chess, cardsState.effects).length === 0) {
+    cardsState.lastEvent = { type:'lastChanceFailed', color, card:cardsState.card };
+    computerOver = { winner:otherColor(color), reason:'checkmate' };
+    cardsState.remaining = 0;
+    refreshLocalCardTargets();
+    return false;
+  }
+  if (!chess.inCheck() && chess.moves().length === 0) {
+    computerOver = { winner:null, reason:'stalemate' };
+    cardsState.remaining = 0;
+    refreshLocalCardTargets();
+    return false;
+  }
+  cardsState.phase = 'awaiting_draw'; cardsState.card = null; cardsState.originalCard = null;
+  cardsState.converted = false; cardsState.remaining = 0; cardsState.target = null; cardsState.targets = null;
+  cardsState.turnColor = color;
+  cardsState.lastChance = null;
+  cardsState.lastEvent = { type:'rescued', color };
+  refreshLocalCardTargets();
+  return true;
 }
 function evaluateLocalCards(){
   if (currentGameMode !== 'cards' || !cardsState || cardsState.phase !== 'moving' || computerOver) return false;
   const color = cardsState.turnColor;
   if (chess.turn() !== color) return false;
   if (constrainedMoves(chess, cardsState.effects).length > 0) return false;
-  if (chess.inCheck()) {
-    computerOver = { winner:otherColor(color), reason:'checkmate' };
-    cardsState.remaining = 0;
-    return true;
-  }
+  if (chess.inCheck()) return enterLocalMateFlow(color);
   if (chess.moves().length === 0) {
     computerOver = { winner:null, reason:'stalemate' };
     cardsState.remaining = 0;
@@ -732,35 +1141,144 @@ function evaluateLocalCards(){
   return true;
 }
 function drawLocalCard(){
-  const originalCard = CARD_TYPES[crypto.getRandomValues(new Uint8Array(1))[0] % CARD_TYPES.length];
+  const color = cardsState.turnColor, opp = otherColor(color);
+  const originalCard = CARD_TYPES[crypto.getRandomValues(new Uint32Array(1))[0] % CARD_TYPES.length];
   let card = originalCard, converted = false;
+  if (cardsState.phase === 'last_chance_draw') {
+    cardsState.card = card; cardsState.originalCard = originalCard; cardsState.converted = false;
+    cardsState.target = null; cardsState.targets = null; cardsState.remaining = 0;
+    cardsState.drawId++;
+    cardsState.lastChance = { color, via:'card', card };
+    localMoves.push({ kind:'card', color, from:null, to:null, san:`{last-chance card ${card}}`,
+      card, originalCard, converted:false, targets:null, turnSeq:localTurnSeq, turnEnded:false });
+    if (card === 'storm') {
+      const moved = stormShuffleLocal();
+      cardsState.lastEvent = { type:'storm', color, moved, lastChance:true };
+      evaluateLocalRescue(color);
+    } else if (card === 'kingShield' || card === 'portals') {
+      if (safeKingSquaresOf(chess.fen(), color).length) {
+        cardsState.phase = 'king_escape';
+        cardsState.lastEvent = { type:'lastChanceEscape', color, card };
+      } else {
+        cardsState.lastEvent = { type:'lastChanceFailed', color, card };
+        computerOver = { winner:opp, reason:'checkmate' };
+      }
+    } else if (RESCUE_TARGET_CARDS.includes(card)) {
+      refreshLocalCardTargetsForPhase('last_chance_resolving');
+      if (cardsState.validTargets.length) {
+        cardsState.phase = 'last_chance_resolving';
+        cardsState.lastEvent = { type:'lastChanceResolving', color, card };
+      } else {
+        cardsState.lastEvent = { type:'lastChanceFailed', color, card };
+        computerOver = { winner:opp, reason:'checkmate' };
+      }
+    } else {
+      cardsState.lastEvent = { type:'lastChanceFailed', color, card };
+      computerOver = { winner:opp, reason:'checkmate' };
+    }
+    refreshLocalCardTargets();
+    return cardsState;
+  }
   cardsState.card = card; cardsState.originalCard = originalCard;
   cardsState.target = null; cardsState.targets = null;
-  if (card !== 'extra' && !localCardValidTargets().targets.length) {
+  if (card === 'kingShield' && cardsState.kingShield[color]) {
     card = 'extra'; converted = true; cardsState.card = card;
+  } else if (card === 'portals') {
+    const map = boardMapOf(chess.fen());
+    let empty = 0;
+    for (const file of FILES) for (let rank = 1; rank <= 8; rank++) if (!map[file + rank]) empty++;
+    if (empty < 2) { card = 'extra'; converted = true; cardsState.card = card; }
+  } else if (!INSTANT_CARDS.includes(card)) {
+    const valid = localCardValidTargets();
+    let targets = valid.targets;
+    if (iAmFogged()) {
+      const map = boardMapOf(chess.fen());
+      const visible = fogVisibleSquaresOf(map, color);
+      targets = targets.filter((sq) => visible.has(sq) || !map[sq]);
+      if (valid.pairs.length &&
+          !valid.pairs.some(([a, b]) => (visible.has(a) || !map[a]) && (visible.has(b) || !map[b]))) {
+        targets = [];
+      }
+    }
+    if (!targets.length) { card = 'extra'; converted = true; cardsState.card = card; }
   }
   cardsState.converted = converted;
   cardsState.remaining = card === 'extra' ? 2 : 1;
-  cardsState.phase = card === 'extra' ? 'moving' : 'resolving';
+  cardsState.phase = INSTANT_CARDS.includes(card) ? 'moving' : 'resolving';
   cardsState.drawId++;
-  cardsState.lastEvent = { type:'draw', color:cardsState.turnColor, card, originalCard, converted };
-  localMoves.push({ kind:'card', color:cardsState.turnColor, from:null, to:null,
+  cardsState.lastEvent = { type:'draw', color, card, originalCard, converted };
+  localMoves.push({ kind:'card', color, from:null, to:null,
     san:`{card ${card}${converted ? ' (converted from ' + originalCard + ')' : ''}}`,
     card, originalCard, converted, targets:null, turnSeq:localTurnSeq, turnEnded:false });
+  if (card === 'steal') {
+    cardsState.pendingSteals.push({ skipColor:opp, stealTurnSeq:localTurnSeq, byColor:color });
+    cardsState.lastEvent = { type:'steal', color, card, originalCard, converted };
+  } else if (card === 'storm') {
+    const moved = stormShuffleLocal();
+    cardsState.lastEvent = { type:'storm', color, card, originalCard, converted, moved };
+  } else if (card === 'kingShield') {
+    cardsState.kingShield[color] = true;
+    cardsState.lastEvent = { type:'kingShieldStored', color, card, originalCard, converted };
+  } else if (card === 'fog') {
+    cardsState.fog = { forColor:opp, createdTurnSeq:localTurnSeq, expiresAfterTurnSeq:localTurnSeq + 1 };
+    cardsState.lastEvent = { type:'fog', color, card, originalCard, converted, forColor:opp };
+  } else if (card === 'portals') {
+    const map = boardMapOf(chess.fen());
+    const empty = [];
+    for (const file of FILES) for (let rank = 1; rank <= 8; rank++) if (!map[file + rank]) empty.push(file + rank);
+    const rand = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n;
+    const i = rand(empty.length);
+    let j = rand(empty.length - 1);
+    if (j >= i) j++;
+    const squares = [empty[i], empty[j]];
+    cardsState.portals = { squares, createdTurnSeq:localTurnSeq };
+    cardsState.lastEvent = { type:'portals', color, card, originalCard, converted, squares };
+  }
   refreshLocalCardTargets();
   evaluateLocalCards();
   return cardsState;
 }
+function refreshLocalCardTargetsForPhase(phase){
+  const prev = cardsState.phase;
+  cardsState.phase = phase;
+  const valid = localCardValidTargets();
+  cardsState.validTargets = valid.targets;
+  cardsState.validPairs = valid.pairs;
+  cardsState.phase = prev;
+}
 function resolveLocalCard(targets){
-  const color = cardsState.turnColor, card = cardsState.card;
+  const color = cardsState.turnColor, opp = otherColor(color), card = cardsState.card, phase = cardsState.phase;
   const valid = localCardValidTargets();
   const map = boardMapOf(chess.fen());
-  if (card === 'swap') {
+  const rookRights = { a1:'Q', h1:'K', a8:'q', h8:'k' };
+  const stripRights = (castling, rights) => {
+    let out = castling === '-' ? '' : castling;
+    for (const r of rights) out = out.split(r).join('');
+    return out || '-';
+  };
+  if (phase === 'king_escape') {
+    const target = targets[0];
+    if (!valid.targets.includes(target)) return null;
+    const kingSq = kingSquareOfMap(map, color);
+    const trial = { ...map };
+    delete trial[kingSq];
+    trial[target] = { type:'k', color };
+    const castling = stripRights(chess.fen().split(' ')[2], color === 'w' ? 'KQ' : 'kq');
+    chess = new Chess(fenFromBoardMap(trial, chess.fen(), {
+      castling, enPassant:'-', halfmove:Number(chess.fen().split(' ')[4] || 0) + 1,
+    }));
+    cardsState.target = target; cardsState.targets = targets;
+    cardsState.lastEvent = { type:'kingEscaped', color, card, targets };
+    const entry = [...localMoves].reverse().find((m) => m.kind === 'card' && m.turnSeq === localTurnSeq && !m.targets);
+    if (entry) { entry.targets = targets; entry.from = kingSq; entry.to = target; entry.san = `{king escape ${kingSq}-${target}}`; }
+    evaluateLocalRescue(color);
+    return targets;
+  }
+  if (card === 'swap' || card === 'swapOpp') {
     if (!valid.pairs.some(([x, y]) => (x === targets[0] && y === targets[1]) || (x === targets[1] && y === targets[0]))) return null;
     const [a, b] = targets;
     let castling = chess.fen().split(' ')[2];
-    const rookRights = { a1:'Q', h1:'K', a8:'q', h8:'k' };
-    for (const sq of targets) if (rookRights[sq]) castling = (castling === '-' ? '' : castling).split(rookRights[sq]).join('') || '-';
+    for (const sq of targets) if (rookRights[sq]) castling = stripRights(castling, rookRights[sq]);
     chess = new Chess(fenFromBoardMap({ ...map, [a]:map[b], [b]:map[a] }, chess.fen(), {
       castling, enPassant:'-', halfmove:Number(chess.fen().split(' ')[4] || 0) + 1,
     }));
@@ -768,26 +1286,45 @@ function resolveLocalCard(targets){
       if (e.square === a) e.square = b;
       else if (e.square === b) e.square = a;
     }
-  } else if (['shield', 'freeze', 'revive'].includes(card)) {
+  } else if (['shield','freeze','revive','bomb','promote'].includes(card)) {
     const target = targets[0];
     if (!valid.targets.includes(target)) return null;
     if (card === 'revive') {
       chess = new Chess(fenFromBoardMap({ ...map, [target]:{ type:'p', color } }, chess.fen(), { enPassant:'-', halfmove:0 }));
-      capturedLocal[otherColor(color)].p = Math.max(0, capturedLocal[otherColor(color)].p - 1);
+      capturedLocal[opp].p = Math.max(0, capturedLocal[opp].p - 1);
+    } else if (card === 'bomb') {
+      const piece = map[target];
+      const trial = { ...map };
+      delete trial[target];
+      let castling = chess.fen().split(' ')[2];
+      if (rookRights[target]) castling = stripRights(castling, rookRights[target]);
+      chess = new Chess(fenFromBoardMap(trial, chess.fen(), { castling, enPassant:'-', halfmove:0 }));
+      if (piece && capturedLocal[color][piece.type] !== undefined) capturedLocal[color][piece.type]++;
+      cardsState.effects = cardsState.effects.filter((e) => e.square !== target);
+    } else if (card === 'promote') {
+      chess = new Chess(fenFromBoardMap({ ...map, [target]:{ type:'q', color } }, chess.fen(), { enPassant:'-', halfmove:0 }));
+      for (const e of cardsState.effects) if (e.square === target) e.pieceType = 'q';
     } else {
       const piece = map[target];
+      const rescueFreeze = card === 'freeze' && phase === 'last_chance_resolving';
       cardsState.effects.push({ kind:card, color:piece.color, square:target, pieceType:piece.type,
-        createdTurnSeq:localTurnSeq, expiresAfterTurnSeq:localTurnSeq + 1 });
+        createdTurnSeq:localTurnSeq, expiresAfterTurnSeq:localTurnSeq + 1,
+        ...(rescueFreeze ? { liftsCheck:true } : {}) });
       const parts = chess.fen().split(' '); parts[3] = '-';
       parts[4] = String(Number(parts[4] || 0) + 1);
       chess = new Chess(parts.join(' '));
     }
   } else return null;
   cardsState.target = targets[0]; cardsState.targets = targets;
-  cardsState.phase = 'moving'; cardsState.remaining = 1;
-  cardsState.lastEvent = { type:'resolved', color, card, targets };
   const entry = [...localMoves].reverse().find((m) => m.kind === 'card' && m.turnSeq === localTurnSeq && !m.targets);
   if (entry) { entry.targets = targets; entry.from = targets[0]; entry.to = targets[1] || targets[0]; entry.san = `{card ${card} ${targets.join('-')}}`; }
+  if (phase === 'last_chance_resolving') {
+    cardsState.lastEvent = { type:'lastChanceResolved', color, card, targets };
+    evaluateLocalRescue(color);
+    return targets;
+  }
+  cardsState.phase = 'moving'; cardsState.remaining = 1;
+  cardsState.lastEvent = { type:'resolved', color, card, targets };
   const key = positionKeyOf(chess.fen(), cardsState.effects);
   localPositionCounts[key] = (localPositionCounts[key] || 0) + 1;
   if (localPositionCounts[key] >= 3) {
@@ -813,31 +1350,98 @@ function resetLocalGame(gameMode){
  *  for Classic, Dice and Luck Cards (shield/freeze constraints included). */
 function applyLocalSubmove(from, to, promotion){
   const color = chess.turn();
-  const effects = currentGameMode === 'cards' && cardsState ? cardsState.effects : [];
-  const wanted = constrainedMoves(chess, effects).find((m) => m.from === from && m.to === to &&
-    (m.promotion || undefined) === (promotion || undefined));
-  if (!wanted) return null;
-  let move;
-  try { move = chess.move({ from, to, promotion }); } catch { return null; }
-  if (!move) return null;
+  const opp = otherColor(color);
   const isDice = currentGameMode === 'dice';
   const isCards = currentGameMode === 'cards';
   const isSequence = isDice || isCards;
+  const effects = isCards && cardsState ? cardsState.effects : [];
+  const wanted = constrainedMoves(chess, effects).find((m) => m.from === from && m.to === to &&
+    (m.promotion || undefined) === (promotion || undefined));
+  if (!wanted) return null;
+  const liftAttackers = isCards && chess.inCheck()
+    ? attackerSquaresOf(chess.fen(), color).filter((sq) =>
+        effects.some((e) => e.kind === 'freeze' && e.liftsCheck && e.square === sq))
+    : [];
+  const liftActive = liftAttackers.length > 0 &&
+    liftAttackers.length === attackerSquaresOf(chess.fen(), color).length;
+  let move;
+  if (liftActive) {
+    const map = boardMapOf(chess.fen());
+    const lifted = {};
+    for (const sq of liftAttackers) { lifted[sq] = map[sq]; delete map[sq]; }
+    const chess2 = new Chess(fenFromBoardMap(map, chess.fen(), { castling:'-', enPassant:'-' }));
+    try { move = chess2.move({ from, to, promotion }); } catch { return null; }
+    if (!move) return null;
+    if (wanted.captured && !move.captured) move = { ...move, captured:wanted.captured };
+    const afterMap = boardMapOf(chess2.fen());
+    for (const sq of liftAttackers) {
+      if (move.to !== sq && capturedSquareOf(move) !== sq) afterMap[sq] = lifted[sq];
+    }
+    const stripRights = (castling, rights) => {
+      let out = castling === '-' ? '' : castling;
+      for (const r of rights) out = out.split(r).join('');
+      return out || '-';
+    };
+    let castling = chess.fen().split(' ')[2];
+    if (move.piece === 'k') castling = stripRights(castling, color === 'w' ? 'KQ' : 'kq');
+    const rookRights = { a1:'Q', h1:'K', a8:'q', h8:'k' };
+    if (rookRights[move.from]) castling = stripRights(castling, rookRights[move.from]);
+    if (rookRights[capturedSquareOf(move)]) castling = stripRights(castling, rookRights[capturedSquareOf(move)]);
+    chess = new Chess(fenFromBoardMap(afterMap, chess2.fen(), { castling, enPassant:'-' }));
+    move = { ...move, san:move.san.replace(/[+#]$/, '') };
+  } else {
+    try { move = chess.move({ from, to, promotion }); } catch { return null; }
+    if (!move) return null;
+  }
   const diceValue = isDice && diceState ? diceState.value : null;
   let remainingAfter = isDice && diceState ? Math.max(0, diceState.remaining - 1)
     : isCards && cardsState ? Math.max(0, cardsState.remaining - 1) : 0;
   let turnEnded = true;
   let result = null;
-  const opp = otherColor(color);
+  let portalTo = null;
+  if (isCards && cardsState.portals && cardsState.portals.squares.includes(move.to)) {
+    const dest = cardsState.portals.squares.find((sq) => sq !== move.to);
+    const map = boardMapOf(chess.fen());
+    const piece = map[move.to];
+    if (piece && !map[dest] && !(piece.type === 'p' && (dest[1] === '1' || dest[1] === '8'))) {
+      const trial = { ...map };
+      delete trial[move.to];
+      trial[dest] = piece;
+      const trialFen = fenFromBoardMap(trial, chess.fen(), { enPassant:'-' });
+      if (!isCheckForFen(trialFen, color)) {
+        const stripRights = (castling, rights) => {
+          let out = castling === '-' ? '' : castling;
+          for (const r of rights) out = out.split(r).join('');
+          return out || '-';
+        };
+        let castling = chess.fen().split(' ')[2];
+        const rookRights = { a1:'Q', h1:'K', a8:'q', h8:'k' };
+        if (piece.type === 'k') castling = stripRights(castling, color === 'w' ? 'KQ' : 'kq');
+        if (rookRights[move.to]) castling = stripRights(castling, rookRights[move.to]);
+        chess = new Chess(fenFromBoardMap(trial, chess.fen(), { castling, enPassant:'-' }));
+        portalTo = dest;
+        cardsState.portals = null;
+        cardsState.lastEvent = { type:'portalTeleport', color, from:move.to, to:dest };
+      } else {
+        cardsState.lastEvent = { type:'portalBlocked', color, from:move.to, to:dest };
+      }
+    } else {
+      cardsState.lastEvent = { type:'portalBlocked', color, from:move.to, to:dest };
+    }
+  }
+  const landedSquare = portalTo || move.to;
   const oppInCheck = chess.inCheck();
   const oppLegal = constrainedMoves(chess, effects).length;
-  if (move.captured) capturedLocal[color][move.captured] = (capturedLocal[color][move.captured] || 0) + 1;
+  if (liftActive || portalTo) {
+    move = { ...move, san:move.san.replace(/[+#]$/, '') + (oppInCheck ? '+' : '') };
+  }
+  if (move.captured && capturedLocal[color][move.captured] !== undefined) capturedLocal[color][move.captured]++;
   if (isCards) {
     const capSq = capturedSquareOf(move);
     if (move.captured) cardsState.effects = cardsState.effects.filter((e) => e.square !== capSq);
     const rookMoves = { g1:['h1','f1'], c1:['a1','d1'], g8:['h8','f8'], c8:['a8','d8'] };
     for (const e of cardsState.effects) {
-      if (e.square === move.from) { e.square = move.to; e.pieceType = move.promotion || move.piece; }
+      if (e.square === move.from) { e.square = landedSquare; e.pieceType = move.promotion || move.piece; }
       else if (move.flags.includes('k') || move.flags.includes('q')) {
         const rm = rookMoves[move.to];
         if (rm && e.square === rm[0]) e.square = rm[1];
@@ -866,24 +1470,21 @@ function applyLocalSubmove(from, to, promotion){
 
   localMoves.push({ kind:'move', color, from:move.from, to:move.to, san:move.san,
     promotion:move.promotion || null, captured:move.captured || null,
-    diceValue, card:isCards ? cardsState.card : null, turnSeq:localTurnSeq, turnEnded });
+    diceValue, card:isCards ? cardsState.card : null, turnSeq:localTurnSeq, turnEnded,
+    ...(portalTo ? { portalTo } : {}) });
   if (result) {
     computerOver = result;
     if (isDice && diceState) { diceState.remaining = 0; diceState.phase = 'awaiting_roll'; diceState.turnColor = opp; }
     if (isCards && cardsState) { cardsState.remaining = 0; cardsState.turnColor = opp; }
   } else if (turnEnded) {
-    const endingTurnSeq = localTurnSeq;
-    localTurnSeq++;
     if (isDice && diceState) {
+      localTurnSeq++;
       diceState.phase = 'awaiting_roll'; diceState.value = null; diceState.remaining = 0; diceState.turnColor = opp;
       diceFaceValue = null;
-    }
-    if (isCards && cardsState) {
-      expireLocalCardEffects(endingTurnSeq);
-      cardsState.phase = 'awaiting_draw'; cardsState.card = null; cardsState.originalCard = null;
-      cardsState.converted = false; cardsState.remaining = 0; cardsState.target = null; cardsState.targets = null;
-      cardsState.turnColor = opp;
-      refreshLocalCardTargets();
+    } else if (isCards && cardsState) {
+      advanceLocalCardsTurn(color, oppInCheck);
+    } else {
+      localTurnSeq++;
     }
   }
   return move;
@@ -1018,42 +1619,58 @@ function renderCardPanel(){
   const waiting = mode === 'friend' && friend?.state?.status === 'waiting';
   const turnColor = c ? c.turnColor : 'w';
   const aiTurn = mode === 'friend' && friend?.state?.seats[turnColor]?.aiActive;
-  const myDrawTurn = active && c && c.phase === 'awaiting_draw' && turnColor === myColor &&
+  const lastChance = c && ['last_chance_draw','last_chance_resolving','king_escape'].includes(c.phase);
+  panel.classList.toggle('last-chance', !!lastChance);
+  const myDrawTurn = active && c && ['awaiting_draw','last_chance_draw'].includes(c.phase) && turnColor === myColor &&
     !(mode === 'computer' && engineThinking) && !aiTurn;
   const btn = $('#cardBtn');
   btn.disabled = !myDrawTurn || cardAnimating;
   btn.classList.toggle('ready', !!myDrawTurn && !cardAnimating);
   btn.classList.toggle('flipping-wrap', cardAnimating);
-  btn.setAttribute('aria-label', t('drawCard'));
+  btn.setAttribute('aria-label', t(lastChance ? 'lastChanceTitle' : 'drawCard'));
   const face = $('#cardFace');
   if (cardAnimating || !c || !c.card) {
-    face.innerHTML = '<span class="card-back">♞</span>';
+    face.innerHTML = '<span class="card-back">♞︎</span>';
     face.className = 'card-face back';
   } else {
     face.innerHTML = `<span class="card-icon">${CARD_ICONS[c.card] || '🃏'}</span><span class="card-name">${escapeHtml(cardName(c.card))}</span>`;
     face.className = 'card-face revealed ' + c.card;
   }
-  $('#cardTitle').textContent = '🃏 ' + t('cardsTitle');
+  $('#cardTitle').textContent = (lastChance ? '⚡ ' + t('lastChanceTitle') : '🃏 ' + t('cardsTitle'));
   let status;
   if (waiting) status = t('cardsWaiting');
   else if (cardAnimating) status = t('drawingCard');
   else if (!active) status = c && c.card ? cardName(c.card) : '';
-  else if (c && c.phase === 'awaiting_draw') status = turnColor === myColor ? t('yourDraw') : t('oppDraw');
+  else if (c && c.phase === 'last_chance_draw') status = turnColor === myColor ? t('lastChanceDrawYou') : t('lastChanceDrawOpp');
+  else if (c && c.phase === 'king_escape') {
+    status = turnColor === myColor && !aiTurn ? t('kingEscapeYou') : t('kingEscapeOpp');
+  } else if (c && c.phase === 'last_chance_resolving') {
+    status = turnColor === myColor && !aiTurn
+      ? t('lastChanceResolvingYou') + ': ' + cardName(c.card)
+      : t('lastChanceResolvingOpp');
+  } else if (c && c.phase === 'awaiting_draw') status = turnColor === myColor ? t('yourDraw') : t('oppDraw');
   else if (c && c.phase === 'resolving') {
     if (turnColor !== myColor || aiTurn) status = t('oppChoosingCard');
     else if (c.card === 'shield') status = t('chooseShield');
     else if (c.card === 'freeze') status = t('chooseFreeze');
     else if (c.card === 'revive') status = t('chooseRevive');
+    else if (c.card === 'bomb') status = t('chooseBomb');
+    else if (c.card === 'promote') status = t('choosePromote');
     else if (c.card === 'swap') status = selectedCardTargets.length ? t('chooseSwapSecond') : t('chooseSwapFirst');
+    else if (c.card === 'swapOpp') status = selectedCardTargets.length ? t('chooseSwapOppSecond') : t('chooseSwapOppFirst');
     else status = cardName(c.card);
     if (c.converted) status = t('cardConverted').replace('{from}', cardName(c.originalCard));
   } else if (c) {
     status = (turnColor === myColor ? t('cardMovesLeftYou') : t('cardMovesLeftOpp')).replace('{n}', c.remaining);
     if (c.converted) status += ' · ' + t('cardConverted').replace('{from}', cardName(c.originalCard));
+    else if (c.card && t('cardDesc_' + c.card) !== 'cardDesc_' + c.card && turnColor === myColor) {
+      status += ' · ' + t('cardDesc_' + c.card);
+    }
   } else status = '';
   $('#cardStatus').textContent = status;
   const cancel = $('#cardCancelBtn');
-  cancel.classList.toggle('hidden', !(selectedCardTargets.length && c && c.phase === 'resolving' && turnColor === myColor && !aiTurn));
+  cancel.classList.toggle('hidden', !(selectedCardTargets.length && c &&
+    ['resolving','last_chance_resolving'].includes(c.phase) && turnColor === myColor && !aiTurn));
 }
 function announceCard(c, color){
   if (!c || !c.card) return;
@@ -1061,30 +1678,57 @@ function announceCard(c, color){
   if (c.converted) msg += ' · ' + t('cardConverted').replace('{from}', cardName(c.originalCard));
   toast(msg);
 }
+/** Toast for notable card events (steal, storm, fog, portals, rescue…). */
+let lastAnnouncedEvent = '';
+function announceCardEvent(c){
+  if (!c || !c.lastEvent) return;
+  const ev = c.lastEvent;
+  const key = JSON.stringify(ev) + '|' + (c.drawId || 0);
+  if (key === lastAnnouncedEvent) return;
+  lastAnnouncedEvent = key;
+  const mine = ev.color === myColor;
+  let msg = null;
+  if (ev.type === 'steal') msg = mine ? t('stealYou') : t('stealOpp');
+  else if (ev.type === 'stealSkip') msg = mine ? t('stealSkipYou') : t('stealSkipOpp');
+  else if (ev.type === 'storm') msg = ev.moved ? t('stormNotice').replace('{n}', ev.moved) : t('stormNoop');
+  else if (ev.type === 'fog') msg = mine ? t('fogYou') : t('fogOpp');
+  else if (ev.type === 'portals' && ev.squares) msg = t('portalsNotice').replace('{a}', ev.squares[0]).replace('{b}', ev.squares[1]);
+  else if (ev.type === 'portalTeleport') msg = t('portalTeleport').replace('{from}', ev.from).replace('{to}', ev.to);
+  else if (ev.type === 'portalBlocked') msg = t('portalBlocked');
+  else if (ev.type === 'kingShieldStored') msg = mine ? t('kingShieldStoredYou') : t('kingShieldStoredOpp');
+  else if (ev.type === 'kingShieldTrigger') msg = mine ? t('kingEscapeYou') : t('kingEscapeOpp');
+  else if (ev.type === 'lastChance') msg = mine ? t('lastChanceDrawYou') : t('lastChanceDrawOpp');
+  else if (ev.type === 'rescued') msg = mine ? t('rescuedYou') : t('rescuedOpp');
+  else if (ev.type === 'lastChanceFailed') msg = mine ? t('lastChanceFailedYou') : t('lastChanceFailedOpp');
+  if (msg) toast(msg);
+}
 function onCardClick(){
   if (cardAnimating || currentGameMode !== 'cards') return;
   if (mode === 'friend') {
     const s = friend?.state;
-    if (!s || s.status !== 'active' || !s.cards || s.cards.phase !== 'awaiting_draw' || s.cards.turnColor !== myColor) return;
+    if (!s || s.status !== 'active' || !s.cards ||
+        !['awaiting_draw','last_chance_draw'].includes(s.cards.phase) || s.cards.turnColor !== myColor) return;
     if (s.seats[myColor]?.aiActive) return;
     friendEmit('drawCard', {});
   } else if (mode === 'computer') {
-    if (computerOver || engineThinking || !cardsState || cardsState.phase !== 'awaiting_draw' || cardsState.turnColor !== myColor) return;
+    if (computerOver || engineThinking || !cardsState ||
+        !['awaiting_draw','last_chance_draw'].includes(cardsState.phase) || cardsState.turnColor !== myColor) return;
     pushUndoSnapshot();
     drawLocalCard();
     lastAnimatedDrawId = cardsState.drawId;
-    animateCard(() => announceCard(cardsState, myColor));
+    animateCard(() => { announceCard(cardsState, myColor); announceCardEvent(cardsState); });
     renderGame();
     if (!computerOver && cardsState.turnColor !== myColor) setTimeout(engineMove, 350);
   }
 }
 function handleCardTargetClick(name){
   const c = currentCards();
-  if (currentGameMode !== 'cards' || !c || c.phase !== 'resolving' || c.turnColor !== myColor) return false;
+  if (currentGameMode !== 'cards' || !c ||
+      !['resolving','last_chance_resolving','king_escape'].includes(c.phase) || c.turnColor !== myColor) return false;
   if (mode === 'friend' && friend?.state?.seats[myColor]?.aiActive) return false;
   if (mode === 'computer' && engineThinking) return false;
   if (!(c.validTargets || []).includes(name)) return true; // swallow clicks while choosing
-  if (c.card === 'swap') {
+  if (c.card === 'swap' || c.card === 'swapOpp') {
     if (selectedCardTargets.includes(name)) {
       selectedCardTargets = [];
       renderGame();
@@ -1115,6 +1759,7 @@ function submitCardTargets(targets){
     const ok = resolveLocalCard(targets);
     if (!ok) { toast(t('err_INVALID_CARD_TARGET')); renderGame(); return; }
     sndMove();
+    announceCardEvent(cardsState);
     renderGame();
     if (!computerOver && cardsState.turnColor !== myColor) setTimeout(engineMove, 350);
   }
@@ -1150,7 +1795,7 @@ function playerBar(el, color){
   const clocks = clockRemaining();
   el.innerHTML = `
     <div class="player-info">
-      <span class="avatar" style="color:${color === 'w' ? '#faf5e6' : '#0d0a06'};text-shadow:0 0 3px rgba(243,234,216,.7)">${color === 'w' ? '♔' : '♚'}</span>
+      <span class="avatar" style="color:${color === 'w' ? '#faf5e6' : '#0d0a06'};text-shadow:0 0 3px rgba(243,234,216,.7)">${color === 'w' ? '♔︎' : '♚︎'}</span>
       <span><span class="player-name">${escapeHtml(name)}</span>${aiBadge}
       ${sub ? `<div class="player-sub">${escapeHtml(sub)}</div>` : ''}</span>
       <span class="captured">${cap.takenBy(color)}${adv > 0 ? `<small> +${adv}</small>` : ''}</span>
@@ -1177,6 +1822,9 @@ function statusText(){
       const c = currentCards();
       if (!c) return '';
       if (c.phase === 'awaiting_draw') return ' · 🃏 ' + (c.turnColor === myColor ? t('yourDraw') : t('oppDraw'));
+      if (c.phase === 'last_chance_draw') return ' · ⚡ ' + t('lastChanceTitle');
+      if (c.phase === 'king_escape') return ' · 🛡️ ' + cardName('kingShield');
+      if (c.phase === 'last_chance_resolving') return ' · ⚡ ' + cardName(c.card);
       if (c.phase === 'resolving') return ' · 🃏 ' + cardName(c.card);
       return ' · 🃏 ' + cardName(c.card) + ' — ' +
         (c.turnColor === myColor ? t('cardMovesLeftYou') : t('cardMovesLeftOpp')).replace('{n}', c.remaining);
@@ -1217,7 +1865,7 @@ function renderGame(){
     let group = null;
     const flush = () => {
       if (!group) return;
-      html += `<li><span class="mv">${group.color === 'w' ? '♔' : '♚'} ${currentGameMode === 'cards' ? '🃏' : '🎲' + (group.diceValue || '?')}</span><span class="mv wide">${group.sans.join(' ')}</span></li>`;
+      html += `<li><span class="mv">${group.color === 'w' ? '♔︎' : '♚︎'} ${currentGameMode === 'cards' ? '🃏' : '🎲' + (group.diceValue || '?')}</span><span class="mv wide">${group.sans.join(' ')}</span></li>`;
     };
     for (const m of localMoves) {
       if (!group || group.turnSeq !== m.turnSeq) { flush(); group = { turnSeq:m.turnSeq, color:m.color, diceValue:m.diceValue, sans:[] }; }
@@ -1233,8 +1881,62 @@ function renderGame(){
   $('#fenInput').value = chess.fen();
   $('#pgnInput').value = mode === 'friend' && friend?.state ? friend.state.pgn : localPgn();
   renderDicePanel(); renderCardPanel();
-  renderInvite(); renderOffers(); renderAiPanel(); renderControls(); renderOverlay();
+  if (currentGameMode === 'cards') announceCardEvent(currentCards());
+  renderInvite(); renderOffers(); renderAiPanel(); renderControls(); renderOverlay(); renderChat();
   maybeFriendAiMove();
+}
+/* ============ in-game chat (friend mode, all game modes) ============ */
+function renderChat(){
+  const box = $('#chatBox');
+  if (!box) return;
+  const showChat = mode === 'friend' && !!friend;
+  box.classList.toggle('hidden', !showChat);
+  if (!showChat) return;
+  const messages = (friend.state && friend.state.chat) || [];
+  if (!chatCollapsed) chatSeenCount = messages.length;
+  const unread = Math.max(0, messages.length - chatSeenCount);
+  const badge = $('#chatUnread');
+  badge.textContent = unread > 9 ? '9+' : String(unread);
+  badge.classList.toggle('hidden', unread === 0);
+  $('#chatBody').classList.toggle('hidden', chatCollapsed);
+  $('#chatChevron').textContent = chatCollapsed ? '▸' : '▾';
+  const input = $('#chatInput');
+  if (document.activeElement !== input) input.placeholder = t('chatPlaceholder');
+  if (chatRenderedCount !== messages.length || chatRenderedLang !== settings.lang) {
+    chatRenderedCount = messages.length;
+    chatRenderedLang = settings.lang;
+    const list = $('#chatMessages');
+    if (!messages.length) {
+      list.innerHTML = `<div class="chat-empty">${escapeHtml(t('chatEmpty'))}</div>`;
+    } else {
+      list.innerHTML = messages.map((m) => {
+        const mine = m.color === myColor;
+        const name = m.nickname || (mine ? t('you') : t('friend'));
+        const time = m.ts ? new Date(m.ts).toLocaleTimeString(settings.lang === 'ar' ? 'ar' : 'en',
+          { hour:'2-digit', minute:'2-digit' }) : '';
+        return `<div class="chat-msg ${mine ? 'mine' : 'theirs'}">
+          <div class="chat-meta"><span class="chat-name">${escapeHtml(name)}</span>
+          <span class="chat-time">${escapeHtml(time)}</span></div>
+          <div class="chat-text">${escapeHtml(m.text)}</div></div>`;
+      }).join('');
+    }
+    list.scrollTop = list.scrollHeight;
+    const quick = $('#chatQuick');
+    quick.innerHTML = '';
+    for (const phrase of t('quickPhrases')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chat-quick-btn';
+      b.textContent = phrase;
+      b.addEventListener('click', () => sendChat(phrase));
+      quick.appendChild(b);
+    }
+  }
+}
+function sendChat(text){
+  const clean = String(text || '').trim().slice(0, 200);
+  if (!clean || mode !== 'friend' || !friend) return;
+  friendEmit('chatMessage', { text:clean });
 }
 function renderInvite(){
   const showInvite = mode === 'friend' && friend;
@@ -1321,20 +2023,21 @@ async function maybeFriendAiMove(){
   }
   // Luck Cards: the AI draws first (server-side, visible to both), then
   // resolves any target card, then moves. Toggling off stops it at once.
-  if (s.gameMode === 'cards' && s.cards && s.cards.phase === 'awaiting_draw') {
+  if (s.gameMode === 'cards' && s.cards && ['awaiting_draw','last_chance_draw'].includes(s.cards.phase)) {
     const drawKey = 'draw|' + s.version + '|' + s.cards.drawId;
     if (aiComputingFor === drawKey) return;
     aiComputingFor = drawKey;
     await new Promise((r) => setTimeout(r, 700));
     if (aiComputingFor === drawKey) aiComputingFor = null;
     if (mode === 'friend' && friend?.state?.status === 'active' &&
-        friend.state.cards?.phase === 'awaiting_draw' && friend.state.cards.turnColor === myColor &&
+        ['awaiting_draw','last_chance_draw'].includes(friend.state.cards?.phase) &&
+        friend.state.cards.turnColor === myColor &&
         friend.state.seats[myColor].aiActive) {
       friendEmit('drawCard', {});
     }
     return;
   }
-  if (s.gameMode === 'cards' && s.cards && s.cards.phase === 'resolving') {
+  if (s.gameMode === 'cards' && s.cards && ['resolving','last_chance_resolving','king_escape'].includes(s.cards.phase)) {
     if (cardAnimating) return;
     const resolveKey = 'resolve|' + s.version + '|' + s.cards.drawId;
     if (aiComputingFor === resolveKey) return;
@@ -1342,7 +2045,8 @@ async function maybeFriendAiMove(){
     await new Promise((r) => setTimeout(r, 650));
     if (aiComputingFor === resolveKey) aiComputingFor = null;
     if (mode === 'friend' && friend?.state?.status === 'active' &&
-        friend.state.cards?.phase === 'resolving' && friend.state.cards.turnColor === myColor &&
+        ['resolving','last_chance_resolving','king_escape'].includes(friend.state.cards?.phase) &&
+        friend.state.cards.turnColor === myColor &&
         friend.state.seats[myColor].aiActive) {
       const targets = chooseCardTargetForAi(friend.state.cards, friend.state.fen);
       if (targets) friendEmit('applyCard', { targets, target:targets[0], target2:targets[1] });
@@ -1366,8 +2070,18 @@ async function maybeFriendAiMove(){
     (friend.state.gameMode !== 'cards' || (friend.state.cards.phase === 'moving' && friend.state.cards.remaining > 0));
   if (!stillValid()) { if (aiComputingFor === key) aiComputingFor = null; return; }
   const cfg = LEVELS[seat.aiLevel] || LEVELS.intermediate;
-  const uci = await chooseEngineMove(fenAtStart, cfg,
-    friend.state.gameMode === 'cards' ? friend.state.cards.effects : []);
+  let uci;
+  if (friend.state.gameMode === 'cards' && friend.state.cards.fogged) {
+    // Fogged AI sees the filtered board and guesses a legal-looking move;
+    // the server validates it against the real board.
+    const legal = constrainedMoves(new Chess(fenAtStart), friend.state.cards.effects);
+    if (!legal.length) { if (aiComputingFor === key) aiComputingFor = null; return; }
+    const m = legal[Math.floor(Math.random() * legal.length)];
+    uci = m.from + m.to + (m.promotion || '');
+  } else {
+    uci = await chooseEngineMove(fenAtStart, cfg,
+      friend.state.gameMode === 'cards' ? friend.state.cards.effects : []);
+  }
   if (aiComputingFor === key) aiComputingFor = null;
   if (!stillValid() || !uci || uci === '(none)') return;
   friendEmit('move', {
@@ -1453,15 +2167,23 @@ function myTurn(){
   }
   return false;
 }
+function fogMoveAllowed(m){
+  if (!iAmFogged() || mode !== 'computer') return true;
+  const map = boardMapOf(chess.fen());
+  const visible = fogVisibleSquaresOf(map, myColor);
+  return visible.has(m.to) || !map[m.to];
+}
 function selectSquare(name){
   selected = name;
-  legalTargets = constrainedMoves(chess, currentGameMode === 'cards' ? (currentCards()?.effects || []) : []).filter((m) => m.from === name);
+  legalTargets = constrainedMoves(chess, currentGameMode === 'cards' ? (currentCards()?.effects || []) : [])
+    .filter((m) => m.from === name && fogMoveAllowed(m));
   renderBoard();
 }
 function clearSelection(){ selected = null; legalTargets = []; }
 let pendingPromo = null;
 function tryMove(from, to){
-  const candidates = constrainedMoves(chess, currentGameMode === 'cards' ? (currentCards()?.effects || []) : []).filter((m) => m.from === from && m.to === to);
+  const candidates = constrainedMoves(chess, currentGameMode === 'cards' ? (currentCards()?.effects || []) : [])
+    .filter((m) => m.from === from && m.to === to && fogMoveAllowed(m));
   if (!candidates.length) return false;
   if (candidates.some((m) => m.promotion)) {
     pendingPromo = { from, to };
@@ -1494,6 +2216,7 @@ function executeMove(from, to, promotion){
     if (!move) { if (currentGameMode === 'classic') undoSnapshots.pop(); return; }
     afterLocalMove(move);
     if (computerOver) sndEnd();
+    announceCardEvent(cardsState);
     renderGame();
     const turnColor = diceState ? diceState.turnColor : cardsState ? cardsState.turnColor : chess.turn();
     if (!computerOver && turnColor !== myColor) setTimeout(engineMove, 300);
@@ -1577,7 +2300,7 @@ async function engineMove(){
     return tc !== myColor;
   };
   let guard = 0;
-  while (alive() && computerTurn() && guard++ < 12) {
+  while (alive() && computerTurn() && guard++ < 40) {
     // Dice: computer rolls first (animated, visible), then plays N moves.
     if (currentGameMode === 'dice' && diceState.phase === 'awaiting_roll') {
       await new Promise((r) => setTimeout(r, 550));
@@ -1591,7 +2314,8 @@ async function engineMove(){
       continue;
     }
     // Luck Cards: computer draws (animated, visible), resolves, then moves.
-    if (currentGameMode === 'cards' && cardsState.phase === 'awaiting_draw') {
+    // This also covers the last-chance draw when the computer is mated.
+    if (currentGameMode === 'cards' && ['awaiting_draw','last_chance_draw'].includes(cardsState.phase)) {
       await new Promise((r) => setTimeout(r, 550));
       if (!alive()) break;
       drawLocalCard();
@@ -1599,32 +2323,49 @@ async function engineMove(){
       await new Promise((resolve) => animateCard(resolve));
       if (!alive()) break;
       announceCard(cardsState, cardsState.turnColor === myColor ? otherColor(myColor) : cardsState.turnColor);
+      announceCardEvent(cardsState);
       if (cardsState.lastEvent?.type === 'frozenPass') {
         toast(t('frozenPassOpp'));
       }
       renderGame();
       continue;
     }
-    if (currentGameMode === 'cards' && cardsState.phase === 'resolving') {
+    if (currentGameMode === 'cards' && ['resolving','last_chance_resolving','king_escape'].includes(cardsState.phase)) {
       await new Promise((r) => setTimeout(r, 650));
       if (!alive()) break;
+      refreshLocalCardTargets();
       refreshLocalCardTargets();
       const targets = chooseCardTargetForAi(cardsState, chess.fen());
       if (!targets || !resolveLocalCard(targets)) break;
       sndMove();
+      announceCardEvent(cardsState);
       renderGame();
       continue;
     }
     if (currentGameMode === 'dice' && (!diceState || diceState.phase !== 'moving' || diceState.remaining <= 0)) break;
     if (currentGameMode === 'cards' && (!cardsState || cardsState.phase !== 'moving' || cardsState.remaining <= 0)) break;
     const fenAtStart = chess.fen();
-    const uci = await chooseEngineMove(fenAtStart, LEVELS[level],
-      currentGameMode === 'cards' ? cardsState.effects : []);
+    // Fog of War vs the computer: a fogged computer cannot see the board,
+    // so it plays a random legal move for that turn.
+    const computerFogged = currentGameMode === 'cards' && cardsState.fog &&
+      cardsState.fog.forColor !== myColor && cardsState.turnColor !== myColor;
+    let uci;
+    if (computerFogged) {
+      const legal = constrainedMoves(chess, cardsState.effects);
+      if (!legal.length) break;
+      const m = legal[Math.floor(Math.random() * legal.length)];
+      uci = m.from + m.to + (m.promotion || '');
+      await new Promise((r) => setTimeout(r, 450));
+    } else {
+      uci = await chooseEngineMove(fenAtStart, LEVELS[level],
+        currentGameMode === 'cards' ? cardsState.effects : []);
+    }
     if (!alive() || chess.fen() !== fenAtStart || !uci || uci === '(none)') break;
     const move = applyLocalSubmove(uci.slice(0,2), uci.slice(2,4), uci[4] || undefined);
     if (!move) break;
     afterLocalMove(move);
     if (computerOver) sndEnd();
+    announceCardEvent(cardsState);
     renderGame();
     if (currentGameMode === 'classic') break;
     await new Promise((r) => setTimeout(r, 520)); // pacing between sub-moves
@@ -1765,7 +2506,7 @@ function syncChessFromState(state){
   diceState = state.dice ? { ...state.dice } : null;
   cardsState = state.cards ? { ...state.cards, effects:(state.cards.effects || []).map((e) => ({ ...e })) } : null;
   if (state.captured) capturedLocal = JSON.parse(JSON.stringify(state.captured));
-  if (!cardsState || cardsState.phase !== 'resolving' || cardsState.turnColor !== myColor) selectedCardTargets = [];
+  if (!cardsState || !['resolving','last_chance_resolving'].includes(cardsState.phase) || cardsState.turnColor !== myColor) selectedCardTargets = [];
   chess = new Chess(state.fen);
   localMoves = state.moves.map((m) => ({ ...m }));
   if (state.dice && state.dice.rollId > lastAnimatedRollId && state.dice.phase !== 'moving') {
@@ -1783,6 +2524,8 @@ function syncChessFromState(state){
 }
 function applyFriendState(res){
   friend = { code:res.code, token:res.token, state:res.state, receivedAt:Date.now() };
+  chatRenderedCount = -1;
+  chatSeenCount = (res.state.chat || []).length;
   if (res.state.dice) lastAnimatedRollId = Math.max(lastAnimatedRollId, res.state.dice.rollId || 0);
   if (res.state.cards) lastAnimatedDrawId = Math.max(lastAnimatedDrawId, res.state.cards.drawId || 0);
   myColor = res.color; orientation = res.color;
@@ -1793,7 +2536,13 @@ function applyFriendState(res){
 function friendEmit(event, payload){
   ensureSocket().emit(event, { code:friend.code, token:friend.token, ...payload }, (res) => {
     if (!res) return;
-    if (!res.ok) { toast(t('err_' + res.error) !== 'err_' + res.error ? t('err_' + res.error) : t('err_generic')); renderGame(); return; }
+    if (!res.ok) {
+      aiComputingFor = null;
+      if (!(event === 'move' && friend?.state?.seats[myColor]?.aiActive)) {
+        toast(t('err_' + res.error) !== 'err_' + res.error ? t('err_' + res.error) : t('err_generic'));
+      }
+      renderGame(); return;
+    }
     if (res.state) {
       friend.state = res.state; friend.receivedAt = Date.now();
       if (res.state.yourColor && res.state.yourColor !== myColor) { myColor = res.state.yourColor; orientation = res.state.yourColor; }
@@ -1932,6 +2681,23 @@ function gameModeWire(id, onPick){
 }
 gameModeWire('computerModeSeg', (v) => { chosenComputerMode = v; });
 gameModeWire('friendModeSeg', (v) => { chosenFriendMode = v; });
+$('#chatToggle').addEventListener('click', () => {
+  chatCollapsed = !chatCollapsed;
+  if (!chatCollapsed) chatSeenCount = (friend?.state?.chat || []).length;
+  renderChat();
+});
+$('#chatSendBtn').addEventListener('click', () => {
+  const input = $('#chatInput');
+  sendChat(input.value);
+  input.value = '';
+  input.focus();
+});
+$('#chatInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    sendChat(e.target.value);
+    e.target.value = '';
+  }
+});
 $('#diceBtn').addEventListener('click', onDiceClick);
 $('#cardBtn').addEventListener('click', onCardClick);
 $('#cardCancelBtn').addEventListener('click', () => { selectedCardTargets = []; renderGame(); });

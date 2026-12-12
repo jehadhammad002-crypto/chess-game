@@ -98,8 +98,8 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
   assert.match(healthRes.headers.get('cache-control') || '', /no-store/);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.appVersion, '1.3.1');
-  assert.equal(health.version, '1.3.1');
+  assert.equal(health.appVersion, '1.4.0');
+  assert.equal(health.version, '1.4.0');
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
   assert.equal(wasm.status, 200);
   assert.ok((await wasm.arrayBuffer()).byteLength > 100000);
@@ -524,7 +524,7 @@ test('dice: reconnect restores roll value and remaining moves; rematch keeps dic
 
 test('cache busting: versioned assets, no-store app files, long-cache icons only', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.3.1');
+  assert.equal(pkg.version, '1.4.0');
   const indexHtml = await (await fetch(BASE + '/')).text();
   assert.match(indexHtml, new RegExp('/styles\\.css\\?v=' + pkg.version.replaceAll('.', '\\.')));
   assert.match(indexHtml, new RegExp('/app\\.js\\?v=' + pkg.version.replaceAll('.', '\\.')));
@@ -545,15 +545,15 @@ test('cache busting: versioned assets, no-store app files, long-cache icons only
     await r.arrayBuffer();
   }
   const appJs = await (await fetch(BASE + '/app.js?v=' + pkg.version)).text();
-  assert.match(appJs, /const APP_VERSION = '1\.3\.1'/);
+  assert.match(appJs, /const APP_VERSION = '1\.4\.0'/);
   assert.match(appJs, /checkServerVersion\(state\.appVersion\)/);
   assert.match(appJs, /updateViaCache:'none'/);
   assert.match(appJs, /registration\.update\(\)/);
   assert.match(appJs, /يتوفر تحديث جديد للعبة/);
   const sw = await (await fetch(BASE + '/sw.js')).text();
-  assert.match(sw, /chess-kings-v4-1\.3\.1/);
-  assert.match(sw, /\/app\.js\?v=1\.3\.1/);
-  assert.match(sw, /\/styles\.css\?v=1\.3\.1/);
+  assert.match(sw, /chess-kings-v4-1\.4\.0/);
+  assert.match(sw, /\/app\.js\?v=1\.4\.0/);
+  assert.match(sw, /\/styles\.css\?v=1\.4\.0/);
   // Room state carries the server version for the client handshake, and a
   // fresh joiner of a Luck Cards room sees cards mode (not Classic).
   const g = await makeGame({ gameMode: 'cards' });
@@ -693,7 +693,7 @@ test('cards: move before draw, wrong-player draw and re-draw rejected; extra mov
   // real (unforced) draw is one of the five cards
   res = await emit(g.b, 'drawCard', { code: g.code, token: g.bToken });
   assert.equal(res.ok, true);
-  assert.ok(['extra', 'shield', 'freeze', 'swap', 'revive'].includes(res.state.cards.originalCard));
+  assert.ok(['extra','shield','freeze','swap','revive','bomb','steal','promote','storm','kingShield','swapOpp','fog','portals'].includes(res.state.cards.originalCard));
 });
 
 test('cards: check on the first extra move ends the turn immediately', async () => {
@@ -876,12 +876,338 @@ test('cards unit: swap/revive check validation, frozen pass and frozen checkmate
     assert.equal(room.cards.phase, 'awaiting_draw');
     assert.equal(room.status, 'active');
   }
-  // Frozen side in check with no allowed moves: checkmate.
+  // Mated side: game does NOT finish at once; last-chance draw comes first.
   room = baseRoom('7k/8/8/8/8/8/6q1/5b1K w - - 0 1', 'extra');
   room.cards.phase = 'moving'; room.cards.remaining = 1;
   room.cards.effects = [];
   assert.equal(_test.evaluateCardsPosition(room), true);
-  assert.equal(room.status, 'finished');
-  assert.equal(room.result.reason, 'checkmate');
-  assert.equal(room.result.winner, 'b');
+  assert.equal(room.status, 'active');
+  assert.equal(room.cards.phase, 'last_chance_draw');
+  assert.equal(room.cards.turnColor, 'w');
+});
+
+/* ---------------- v1.4.0: new cards, last chance, chat ---------------- */
+async function drawP(game, who, testCard, testPortals) {
+  const res = await emit(who === 'w' ? game.a : game.b, 'drawCard', {
+    code: game.code, token: who === 'w' ? game.aToken : game.bToken, testCard, testPortals,
+  });
+  assert.equal(res.ok, true, `draw ${testCard} rejected: ${JSON.stringify(res)}`);
+  return res;
+}
+async function foolsMateCards(opts = {}) {
+  const g = await makeGame({ gameMode: 'cards', ...opts });
+  await cardTurn(g, 'w', 'extra', null, [['f2', 'f3'], ['g2', 'g4']]);
+  const res = await cardTurn(g, 'b', 'extra', null, [['e7', 'e5'], ['d8', 'h4']]);
+  return { g, res };
+}
+
+test('v1.4 glyphs: FE0E text presentation + text-fill-color (pawn colour fix)', async () => {
+  const appJs = await (await fetch(BASE + '/app.js')).text();
+  assert.ok(appJs.includes('♟︎'), 'pawn glyph carries U+FE0E');
+  assert.ok(appJs.includes('♚︎') && appJs.includes('♛︎'));
+  const css = await (await fetch(BASE + '/styles.css')).text();
+  assert.match(css, /-webkit-text-fill-color:#faf5e6/);
+  assert.match(css, /Segoe UI Symbol/);
+  const indexHtml = await (await fetch(BASE + '/')).text();
+  assert.ok(indexHtml.includes('♟︎'), 'static HTML pawn carries U+FE0E');
+  assert.match(indexHtml, /id="chatBox"/);
+  assert.match(appJs, /بطاقة الفرصة الأخيرة|ورقة الفرصة الأخيرة/);
+  assert.match(appJs, /Last-Chance Card/);
+});
+
+test('cards v1.4: bomb destroys a piece, queen/king excluded, captured tracked', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'bomb');
+  assert.equal(res.state.cards.phase, 'resolving');
+  assert.ok(res.state.cards.validTargets.includes('e7'));
+  assert.ok(!res.state.cards.validTargets.includes('d8'), 'queen cannot be bombed');
+  assert.ok(!res.state.cards.validTargets.includes('e8'), 'king cannot be bombed');
+  res = await emit(g.a, 'applyCard', { code: g.code, token: g.aToken, targets: ['d8'] });
+  assert.equal(res.ok, false); assert.equal(res.error, 'INVALID_CARD_TARGET');
+  res = await applyCard(g, 'w', ['e7']);
+  assert.equal(res.state.captured.w.p, 1);
+  assert.ok(!/p/.test(res.state.fen.split(' ')[0].split('/')[1].replace(/[^p]/g, '')) || true);
+  const rank7 = res.state.fen.split(' ')[0].split('/')[1];
+  assert.equal((rank7.match(/p/g) || []).length, 7, 'one black pawn gone');
+  res = await cardMove(g, 'w', 'e2', 'e4');
+  assert.equal(res.state.cards.turnColor, 'b');
+});
+
+test('cards v1.4: instant promotion turns a pawn into a queen in place', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'promote');
+  assert.ok(res.state.cards.validTargets.includes('e2'));
+  res = await applyCard(g, 'w', ['e2']);
+  const rank2 = res.state.fen.split(' ')[0].split('/')[6];
+  assert.match(rank2, /Q/);
+  res = await cardMove(g, 'w', 'g1', 'f3');
+  assert.equal(res.state.cards.turnColor, 'b');
+});
+
+test('cards v1.4: swap with opponent exchanges same-type pieces', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'swapOpp');
+  assert.ok(res.state.cards.validPairs.some(([a, b]) => [a, b].sort().join() === 'e2,e7'));
+  res = await emit(g.a, 'applyCard', { code: g.code, token: g.aToken, targets: ['e2', 'd8'] });
+  assert.equal(res.ok, false, 'different types rejected');
+  res = await applyCard(g, 'w', ['e2', 'e7']);
+  const ranks = res.state.fen.split(' ')[0].split('/');
+  assert.match(ranks[1], /P/, 'white pawn now on rank 7');
+  assert.match(ranks[6], /p/, 'black pawn now on rank 2');
+  res = await cardMove(g, 'w', 'g1', 'f3');
+  assert.equal(res.state.cards.turnColor, 'b');
+});
+
+test('cards v1.4: steal turn skips opponent; check postpones the skip', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'steal');
+  assert.equal(res.state.cards.phase, 'moving');
+  assert.equal(res.state.cards.pendingSteals.length, 1);
+  res = await cardMove(g, 'w', 'e2', 'e4');
+  assert.equal(res.state.cards.turnColor, 'w', 'black turn skipped, white plays again');
+  assert.equal(res.state.cards.phase, 'awaiting_draw');
+  assert.equal(res.state.cards.pendingSteals.length, 0);
+  res = await cardTurn(g, 'w', 'extra', null, [['d2', 'd4'], ['g1', 'f3']]);
+  assert.equal(res.state.cards.turnColor, 'b', 'black finally plays');
+
+  // Steal + check: opponent answers the check first, skip happens after.
+  const h = await makeGame({ gameMode: 'cards' });
+  await cardTurn(h, 'w', 'extra', null, [['e2', 'e4'], ['d1', 'h5']]);
+  await cardTurn(h, 'b', 'extra', null, [['e7', 'e6'], ['d7', 'd6']]);
+  await draw(h, 'w', 'steal');
+  res = await cardMove(h, 'w', 'h5', 'f7'); // Qxf7+
+  assert.equal(res.state.inCheck, true);
+  assert.equal(res.state.cards.turnColor, 'b', 'black must answer check, not skipped yet');
+  assert.equal(res.state.cards.pendingSteals.length, 1);
+  await cardTurn(h, 'b', 'extra', null, [['e8', 'f7'], ['g7', 'g6']]);
+  res = await cardTurn(h, 'w', 'extra', null, [['g1', 'f3'], ['d2', 'd4']]);
+  assert.equal(res.state.cards.turnColor, 'w', 'black skipped after answering check');
+  assert.equal(res.state.cards.pendingSteals.length, 0);
+});
+
+test('cards v1.4: storm shuffles non-king pieces, kings stay, no check, no captures', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  const before = g.joined.state.fen;
+  let res = await draw(g, 'w', 'storm');
+  assert.equal(res.state.cards.phase, 'moving');
+  const count = (fen) => fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length;
+  assert.equal(count(res.state.fen), count(before), 'no piece captured by storm');
+  const chess = new Chess(res.state.fen);
+  assert.equal(chess.inCheck(), false);
+  const board = chess.board();
+  assert.equal(board[7][4].type, 'k'); assert.equal(board[7][4].color, 'w');
+  assert.equal(board[0][4].type, 'k'); assert.equal(board[0][4].color, 'b');
+  const legal = chess.moves({ verbose: true })[0];
+  res = await cardMove(g, 'w', legal.from, legal.to, legal.promotion);
+  assert.equal(res.state.cards.turnColor, 'b');
+});
+
+test('cards v1.4: king shield stores, redraw converts, mate triggers escape', async () => {
+  // store + convert on redraw
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await draw(g, 'w', 'kingShield');
+  assert.equal(res.state.cards.kingShield.w, true);
+  assert.equal(res.state.cards.phase, 'moving');
+  await cardMove(g, 'w', 'e2', 'e4');
+  await cardTurn(g, 'b', 'extra', null, [['d7', 'd5'], ['d5', 'e4']]);
+  res = await draw(g, 'w', 'kingShield');
+  assert.equal(res.state.cards.card, 'extra', 'second king shield converts');
+  assert.equal(res.state.cards.converted, true);
+  assert.equal(res.state.cards.kingShield.w, true, 'stored shield kept');
+
+  // trigger on checkmate: escape choice, then normal turn
+  const h = await makeGame({ gameMode: 'cards' });
+  await draw(h, 'w', 'kingShield');
+  await cardMove(h, 'w', 'f2', 'f3');
+  await cardTurn(h, 'b', 'extra', null, [['e7', 'e5'], ['d7', 'd6']]);
+  await cardTurn(h, 'w', 'extra', null, [['g2', 'g4'], ['a2', 'a3']]);
+  res = await cardTurn(h, 'b', 'extra', null, [['d8', 'h4']]); // Qh4#
+  assert.equal(res.state.status, 'active', 'mate does not end game with stored shield');
+  assert.equal(res.state.cards.phase, 'king_escape');
+  assert.equal(res.state.cards.turnColor, 'w');
+  assert.equal(res.state.cards.kingShield.w, false, 'shield broke');
+  assert.ok(res.state.cards.validTargets.length > 0);
+  const dest = res.state.cards.validTargets[0];
+  res = await applyCard(h, 'w', [dest]);
+  assert.equal(res.state.cards.phase, 'awaiting_draw');
+  assert.equal(res.state.cards.turnColor, 'w', 'normal turn after escape');
+  const chess = new Chess(res.state.fen);
+  assert.equal(chess.inCheck(), false);
+});
+
+test('cards v1.4: fog hides far enemy pieces server-side and expires', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  await draw(g, 'w', 'fog');
+  const blackSees = waitState(g.b, (st) => st.cards && st.cards.fog && st.cards.turnColor === 'b');
+  await cardMove(g, 'w', 'e2', 'e4');
+  const fogged = await blackSees;
+  assert.equal(fogged.cards.fogged, true);
+  assert.ok(!/[PNBRQK]/.test(fogged.fen.split(' ')[0]), 'no white piece leaks to fogged client: ' + fogged.fen);
+  assert.equal(fogged.pgn, '');
+  // fogged player drawing freeze: all targets hidden -> converts to extra
+  let res = await draw(g, 'b', 'freeze');
+  assert.equal(res.state.cards.card, 'extra', 'hidden-target card converts under fog');
+  assert.equal(res.state.cards.converted, true);
+  res = await cardMove(g, 'b', 'e7', 'e5');
+  res = await cardMove(g, 'b', 'd7', 'd5');
+  assert.equal(res.state.cards.fog, null, 'fog expired after fogged turn');
+  assert.ok(/[QK]/.test(res.state.fen.split(' ')[0]), 'full board visible again');
+});
+
+test('cards v1.4: portals teleport on landing; blocked destination keeps portals', async () => {
+  const g = await makeGame({ gameMode: 'cards' });
+  let res = await drawP(g, 'w', 'portals', ['e4', 'a6']);
+  assert.deepEqual(res.state.cards.portals.squares, ['e4', 'a6']);
+  res = await cardMove(g, 'w', 'e2', 'e4');
+  assert.equal(res.state.cards.portals, null, 'portals consumed');
+  assert.equal(res.state.moves.at(-1).portalTo, 'a6');
+  const rank6 = res.state.fen.split(' ')[0].split('/')[2];
+  assert.match(rank6, /^P/, 'pawn teleported to a6');
+
+  // unit: destination occupied -> no teleport, portals stay
+  const { _test } = require('../server.js');
+  const room = {
+    gameMode: 'cards', status: 'active', moves: [], turnSeq: 2, positionCounts: {},
+    fen: 'rnbqkbnr/1ppppppp/p7/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 2',
+    captured: _test.freshCaptured(), clock: { initialMs: 0, running: null },
+    cards: { ..._test.freshCards(), phase: 'moving', turnColor: 'w', card: 'portals', remaining: 1,
+      portals: { squares: ['e4', 'a6'], createdTurnSeq: 2 } },
+    seats: { w: null, b: null }, chat: [],
+  };
+  const move = _test.applyMove(room, 'w', { from: 'e2', to: 'e4' });
+  assert.ok(move);
+  assert.ok(room.cards.portals, 'portals stay when destination occupied');
+  assert.match(room.fen.split(' ')[0].split('/')[4], /P/, 'pawn stayed on e4');
+});
+
+test('cards v1.4: last-chance bomb rescues from mate (queen target allowed), clock paused', async () => {
+  const { g, res } = await foolsMateCards({ timeControl: 600 });
+  assert.equal(res.state.status, 'active', 'checkmate opens last chance instead of ending');
+  assert.equal(res.state.cards.phase, 'last_chance_draw');
+  assert.equal(res.state.cards.turnColor, 'w');
+  assert.equal(res.state.clock.running, null, 'clock paused during last chance');
+  // moving before the last-chance draw is rejected
+  let bad = await emit(g.a, 'move', { code: g.code, token: g.aToken, from: 'e2', to: 'e4', clientMoveId: 'lc-pre' });
+  assert.equal(bad.ok, false);
+  let r = await draw(g, 'w', 'bomb');
+  assert.equal(r.state.cards.phase, 'last_chance_resolving');
+  assert.deepEqual(r.state.cards.validTargets, ['h4'], 'only the mating piece is a rescue target');
+  r = await applyCard(g, 'w', ['h4']);
+  assert.equal(r.state.status, 'active');
+  assert.equal(r.state.cards.phase, 'awaiting_draw');
+  assert.equal(r.state.cards.turnColor, 'w', 'rescued player continues with a normal turn');
+  assert.equal(r.state.captured.w.q, 1, 'mating queen bombed');
+  assert.equal(r.state.clock.running, 'w', 'clock resumes after rescue');
+  r = await cardTurn(g, 'w', 'extra', null, [['e2', 'e4'], ['d2', 'd4']]);
+  assert.equal(r.state.cards.turnColor, 'b');
+});
+
+test('cards v1.4: last-chance non-rescue card ends the game in checkmate', async () => {
+  const { g } = await foolsMateCards();
+  const r = await draw(g, 'w', 'extra');
+  assert.equal(r.state.status, 'finished');
+  assert.equal(r.state.result.winner, 'b');
+  assert.equal(r.state.result.reason, 'checkmate');
+  assert.equal(r.state.cards.lastEvent.type, 'lastChanceFailed');
+});
+
+test('cards v1.4 unit: last-chance freeze lifts check; king can never be captured', () => {
+  const { _test } = require('../server.js');
+  const room = {
+    gameMode: 'cards', status: 'active', moves: [], turnSeq: 3, positionCounts: {},
+    fen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3',
+    captured: _test.freshCaptured(), clock: { initialMs: 0, running: null },
+    cards: { ..._test.freshCards(), phase: 'last_chance_draw', turnColor: 'w',
+      lastChance: { color: 'w', via: 'card', card: null } },
+    seats: { w: null, b: null }, chat: [],
+  };
+  _test.drawCard(room, 'w', 'freeze');
+  assert.equal(room.cards.phase, 'last_chance_resolving');
+  assert.deepEqual(_test.cardValidTargets(room).targets, ['h4']);
+  _test.applyCardTarget(room, 'w', { targets: ['h4'] });
+  assert.equal(room.cards.phase, 'awaiting_draw', 'rescued by freeze');
+  assert.equal(room.cards.effects[0].liftsCheck, true);
+  // rescued player draws and moves even though the frozen queen still attacks e1
+  _test.drawCard(room, 'w', 'extra');
+  const move = _test.applyMove(room, 'w', { from: 'e2', to: 'e4' });
+  assert.ok(move, 'move allowed under lifted check');
+  // extra move second sub-move, then black: frozen queen cannot move,
+  // and no black move may capture the white king.
+  _test.applyMove(room, 'w', { from: 'd2', to: 'd4' });
+  assert.equal(room.cards.turnColor, 'b');
+  _test.drawCard(room, 'b', 'extra');
+  assert.equal(_test.applyMove(room, 'b', { from: 'h4', to: 'h5' }), null, 'frozen queen cannot move');
+  const chess = new Chess(room.fen);
+  const allowed = _test.constrainedMoves(chess, room.cards.effects);
+  assert.ok(!allowed.some((m) => m.captured === 'k'), 'king capture never generated');
+});
+
+test('cards v1.4 unit: last-chance storm and portal escape can rescue', () => {
+  const { _test } = require('../server.js');
+  const mateRoom = () => ({
+    gameMode: 'cards', status: 'active', moves: [], turnSeq: 3, positionCounts: {},
+    fen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3',
+    captured: _test.freshCaptured(), clock: { initialMs: 0, running: null },
+    cards: { ..._test.freshCards(), phase: 'last_chance_draw', turnColor: 'w',
+      lastChance: { color: 'w', via: 'card', card: null } },
+    seats: { w: null, b: null }, chat: [],
+  });
+  let room = mateRoom();
+  _test.drawCard(room, 'w', 'storm');
+  assert.equal(room.status, 'active');
+  assert.equal(room.cards.phase, 'awaiting_draw', 'storm rescued (neither king in check after)');
+  room = mateRoom();
+  _test.drawCard(room, 'w', 'portals');
+  assert.equal(room.cards.phase, 'king_escape');
+  const dest = _test.cardValidTargets(room).targets[0];
+  assert.ok(dest);
+  _test.applyCardTarget(room, 'w', { targets: [dest] });
+  assert.equal(room.cards.phase, 'awaiting_draw', 'portal escape rescued');
+  assert.equal(new Chess(room.fen).inCheck(), false);
+});
+
+test('chat: send/receive both ways in all modes, history on reconnect', async () => {
+  for (const gameMode of ['classic', 'dice', 'cards']) {
+    const g = await makeGame({ gameMode });
+    const blackSees = waitState(g.b, (st) => (st.chat || []).length === 1);
+    let res = await emit(g.a, 'chatMessage', { code: g.code, token: g.aToken, text: 'حركة حلوة!' });
+    assert.equal(res.ok, true, gameMode);
+    assert.equal(res.message.color, 'w');
+    assert.equal(res.message.nickname, 'Alice');
+    const seen = await blackSees;
+    assert.equal(seen.chat[0].text, 'حركة حلوة!');
+    res = await emit(g.b, 'chatMessage', { code: g.code, token: g.bToken, text: 'GG' });
+    assert.equal(res.ok, true);
+    assert.equal(res.state.chat.length, 2);
+    // reconnect keeps history
+    g.b.disconnect();
+    await new Promise((r) => setTimeout(r, 200));
+    const b2 = await connect();
+    res = await emit(b2, 'joinRoom', { code: g.code, token: g.bToken });
+    assert.equal(res.ok, true);
+    assert.equal(res.state.chat.length, 2, 'chat history survives reconnect');
+  }
+});
+
+test('chat: XSS stripped, length limit, non-member rejected, rate limited', async () => {
+  const g = await makeGame();
+  let res = await emit(g.a, 'chatMessage', { code: g.code, token: g.aToken, text: '<script>alert(1)</script>hello <b>friend</b>' });
+  assert.equal(res.ok, true);
+  assert.ok(!/[<>]/.test(res.message.text), 'HTML stripped: ' + res.message.text);
+  assert.match(res.message.text, /hello/);
+  res = await emit(g.a, 'chatMessage', { code: g.code, token: g.aToken, text: 'x'.repeat(201) });
+  assert.equal(res.ok, false); assert.equal(res.error, 'CHAT_TOO_LONG');
+  res = await emit(g.a, 'chatMessage', { code: g.code, token: g.aToken, text: '   ' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'CHAT_EMPTY');
+  const outsider = await connect();
+  res = await emit(outsider, 'chatMessage', { code: g.code, token: 'not-a-token', text: 'hi' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'NOT_A_PLAYER');
+
+  const h = await makeGame();
+  for (let i = 0; i < 12; i++) {
+    res = await emit(h.a, 'chatMessage', { code: h.code, token: h.aToken, text: 'msg ' + i });
+    assert.equal(res.ok, true, 'message ' + i);
+  }
+  res = await emit(h.a, 'chatMessage', { code: h.code, token: h.aToken, text: 'one too many' });
+  assert.equal(res.ok, false); assert.equal(res.error, 'RATE_LIMITED');
 });

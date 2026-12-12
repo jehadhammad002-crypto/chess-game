@@ -297,3 +297,59 @@ body.no-anim .sq.card-target::after{animation:none}
 .update-banner{position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:110;display:flex;align-items:center;gap:14px;max-width:min(94vw,720px);background:#0a1120;border:1.5px solid var(--gold);color:var(--ivory);border-radius:16px;padding:12px 16px;font-weight:800;box-shadow:var(--shadow);text-align:center}
 .update-banner button{flex:none;background:linear-gradient(160deg,var(--gold2),var(--gold));color:#241a05;border:0;border-radius:10px;padding:9px 16px;font-weight:900}
 @media (max-width:560px){ .update-banner{top:64px;flex-direction:column;gap:9px} }
+
+/* v1.4.0: piece glyphs must render as text, never colour emoji.
+   U+FE0E in the markup plus a symbol font stack and text-fill-color keep
+   white pieces white (incl. pawns) on phones that emoji-render ♟. */
+.piece,.captured,.promo-grid button,.avatar,.brand-mark,.hero-pieces,.mode-icon,.game-mode-icon,.card-back{
+  font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Noto Sans Symbols","DejaVu Sans",sans-serif;
+}
+.piece.w{-webkit-text-fill-color:#faf5e6}
+.piece.b{-webkit-text-fill-color:#171310}
+.captured .cap-w{-webkit-text-fill-color:#f7f2e2}
+.captured .cap-b{-webkit-text-fill-color:#14100a}
+.promo-grid .pw{-webkit-text-fill-color:#faf5e6}
+.promo-grid .pb{-webkit-text-fill-color:#171310}
+
+/* new card faces */
+.card-face.revealed.bomb{border-color:#e0655f}.card-face.revealed.steal{border-color:#f59e0b}
+.card-face.revealed.promote{border-color:#c9a45c}.card-face.revealed.storm{border-color:#60a5fa}
+.card-face.revealed.kingShield{border-color:#57c785}.card-face.revealed.swapOpp{border-color:#c084fc}
+.card-face.revealed.fog{border-color:#94a3b8}.card-face.revealed.portals{border-color:#22d3ee}
+.card-panel.last-chance{border-color:#e0655f;box-shadow:0 0 0 2px rgba(224,101,95,.35),0 12px 30px rgba(0,0,0,.5)}
+.card-panel.last-chance .card-info strong{color:#f0a49f}
+.effect-badge.king-shield{border:1.5px solid var(--gold);background:rgba(36,26,5,.9)}
+
+/* portals + fog on the board */
+.sq.portal{box-shadow:inset 0 0 0 4px rgba(34,211,238,.9),inset 0 0 26px rgba(34,211,238,.55)}
+.portal-mark{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(20px,4.5vw,34px);opacity:.75;z-index:1;pointer-events:none;animation:portalSpin 3.2s linear infinite}
+@keyframes portalSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+body.no-anim .portal-mark{animation:none}
+.sq.fogged::before{content:"";position:absolute;inset:0;background:rgba(13,21,38,.78);z-index:4;pointer-events:none}
+.sq.fogged .coord{opacity:.25}
+
+/* in-game chat */
+.chat-box{margin-top:14px;background:rgba(10,17,32,.55);border:1.5px solid rgba(201,164,92,.45);border-radius:14px;overflow:hidden}
+.chat-header{width:100%;display:flex;align-items:center;gap:8px;background:rgba(201,164,92,.14);border:0;padding:11px 14px;font-weight:900;font-size:15px;text-align:start}
+.chat-header .chat-chevron{margin-inline-start:auto;color:var(--gold2)}
+.chat-unread{background:var(--danger);color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;font-weight:900;padding:0 6px}
+.chat-body{padding:10px}
+.chat-messages{max-height:220px;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px}
+.chat-empty{color:var(--ivory-dim);text-align:center;padding:14px 6px;font-size:14px}
+.chat-msg{max-width:88%;border-radius:14px;padding:7px 11px;line-height:1.5;word-break:break-word}
+.chat-msg.mine{align-self:flex-end;background:rgba(201,164,92,.28);border:1px solid rgba(201,164,92,.55);border-end-end-radius:4px}
+.chat-msg.theirs{align-self:flex-start;background:rgba(243,234,216,.1);border:1px solid rgba(243,234,216,.22);border-end-start-radius:4px}
+.chat-meta{display:flex;gap:8px;align-items:baseline;font-size:11px;color:var(--ivory-dim)}
+.chat-name{font-weight:900;color:var(--gold2)}
+.chat-time{font-variant-numeric:tabular-nums}
+.chat-text{font-size:15px}
+.chat-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chat-quick-btn{background:var(--charcoal);border:1px solid rgba(201,164,92,.45);border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px}
+.chat-quick-btn:hover{border-color:var(--gold);color:var(--gold2)}
+.chat-input-row{display:flex;gap:8px;margin-top:10px}
+.chat-input-row input{flex:1;min-width:0;background:#0a1120;border:1px solid rgba(201,164,92,.4);border-radius:10px;color:var(--ivory);padding:10px 12px;font-size:15px}
+.chat-input-row button{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#241a05;border:0;border-radius:10px;padding:0 18px;font-weight:900}
+@media (max-width:560px){
+  .chat-messages{max-height:180px}
+  .chat-msg{max-width:94%}
+}
