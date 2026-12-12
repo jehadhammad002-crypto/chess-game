@@ -181,13 +181,13 @@ STORE_CATALOG.push(
 ].forEach(([ar,en,icon,hue,price],i)=>STORE_CATALOG.push({
   id:`decor-${i+1}`,kind:'decor',piece:'decor',nameAr:ar,nameEn:en,icon,hue,price,ability:null}));
 const storeItem = (id) => STORE_CATALOG.find((x)=>x.id===id) || null;
-const MODE_POINTS = { dice:2, classic:5, koth:8, threecheck:8, chess960:10, cards:15 };
-const OPPONENT_POINTS = { friend:20, beginner:5, intermediate:10, advanced:15, expert:20 };
+const MODE_POINTS = { dice:10, classic:20, koth:25, threecheck:25, chess960:30, cards:45 };
+const OPPONENT_POINTS = { friend:60, beginner:15, intermediate:30, advanced:45, expert:60 };
 function pointsFor(result, opponentKey, mode) {
-  const opponent = OPPONENT_POINTS[opponentKey] ?? 20;
-  const modePts = MODE_POINTS[cleanGameMode(mode)] ?? 5;
+  const opponent = OPPONENT_POINTS[opponentKey] ?? 60;
+  const modePts = MODE_POINTS[cleanGameMode(mode)] ?? 20;
   const winTotal = opponent + modePts;
-  const total = result==='win' ? winTotal : result==='draw' ? Math.round(winTotal/2) : 2;
+  const total = result==='win' ? winTotal : result==='draw' ? Math.round(winTotal/2) : 5;
   return { total, opponent, mode: modePts, opponentKey, gameMode: cleanGameMode(mode), result };
 }
 
@@ -1241,12 +1241,24 @@ function settleClock(room, now = Date.now()) {
 }
 
 /* ---------------- accounts / Elo / leaderboard ----------------
- * Simple in-game account: username EXACTLY 4 characters (Jawad's rule)
- * + any simple password, no email. Passwords scrypt-hashed with salt,
+ * Simple in-game account: three-name username + any simple password,
+ * no email. Passwords scrypt-hashed with salt,
  * session tokens hashed at rest, login works from any device. */
 const AVATARS = ['♞', '♜', '♝', '♛', '♚', '🦁', '🦅', '🐺', '🔥', '⭐', '👑', '🎩'];
 const cleanAvatar = (a) => (AVATARS.includes(a) ? a : '♞');
 const normalizeUsername = (u) => typeof u === 'string' ? u.trim().replace(/\s+/g, ' ') : '';
+const OWNER_USERNAME = 'جهاد ماهر حماد';
+const OWNER_CROWNS_GRANT = 1000000;
+const isOwnerUsername = (u) => normalizeUsername(u).toLowerCase() === OWNER_USERNAME.toLowerCase();
+function applyOwnerGrant(user) {
+  if (!user || !isOwnerUsername(user.username)) return false;
+  ensureUserFields(user);
+  user.owner = true;
+  if (user.ownerGranted) return false;
+  user.ownerGranted = true;
+  user.points += OWNER_CROWNS_GRANT;
+  return true;
+}
 const validUsername = (u) => {
   const parts = normalizeUsername(u).split(' ');
   return parts.length === 3 && parts.every((w) => /^[\p{L}]{2,}$/u.test(w));
@@ -1272,6 +1284,8 @@ function ensureUserFields(user) {
   if (!user.pointsDay || typeof user.pointsDay !== 'object') user.pointsDay = { date: '', count: 0 };
   if (!Array.isArray(user.pointGames)) user.pointGames = [];
   if (!Array.isArray(user.history)) user.history = [];
+  user.owner = !!user.owner || isOwnerUsername(user.username);
+  user.ownerGranted = !!user.ownerGranted;
   return user;
 }
 function publicUser(user) {
@@ -1283,7 +1297,8 @@ function publicUser(user) {
     games: user.wins + user.losses + user.draws, streak: user.streak || 0,
     history: (user.history || []).slice(0, 20),
     prefs: user.prefs || {},
-    points: user.points, owned: [...user.owned], cosmetics: { ...user.cosmetics },
+    points: user.points, crowns: user.points, owner: !!user.owner,
+    owned: [...user.owned], cosmetics: { ...user.cosmetics },
   };
 }
 function cosmeticsOfUser(user) {
@@ -1442,7 +1457,7 @@ function publicState(room, yourColor, yourRole) {
     yourRole: yourRole || (yourColor ? 'player' : null),
     spectators: (room.spectators || []).map((x) => ({
       name: x.name || '', avatar: x.avatar || '👀', connected: !!x.connected,
-      account: x.account || null, host: !!x.host,
+      account: x.account || null, host: !!x.host, owner: isOwnerUsername(x.account || ''),
     })),
     kingEscape: room.kingEscape ? { ...room.kingEscape, targets: safeKingSquares(room.fen, room.kingEscape.color) } : null,
     rated: !!(room.seats.w && room.seats.b && room.seats.w.account && room.seats.b.account &&
@@ -1473,7 +1488,7 @@ function publicState(room, yourColor, yourRole) {
   };
 }
 function seatView(seat) {
-  if (!seat) return { occupied: false, connected: false, nickname: '', aiOptIn: false, aiActive: false, aiLevel: 'intermediate', account: null, avatar: null, rating: null, cosmetics: {}, abilities: {}, kingAbilityUsed: false };
+  if (!seat) return { occupied: false, connected: false, nickname: '', aiOptIn: false, aiActive: false, aiLevel: 'intermediate', account: null, avatar: null, rating: null, owner: false, cosmetics: {}, abilities: {}, kingAbilityUsed: false };
   ensureSeatFields(seat);
   const user = seat.account ? store.getUser(seat.account) : null;
   return {
@@ -1482,6 +1497,7 @@ function seatView(seat) {
     account: seat.account || null,
     avatar: user ? user.avatar : (seat.avatar || null),
     rating: user ? user.rating : null,
+    owner: !!(user && (user.owner || isOwnerUsername(user.username))),
     aiOptIn: seat.aiOptIn, aiActive: seat.aiActive, aiLevel: seat.aiLevel,
     cosmetics: { ...(seat.cosmetics || {}) },
     abilities: {
@@ -1875,6 +1891,7 @@ app.post('/api/auth/register', async (req, res) => {
     points: 0, owned: [], cosmetics: {}, pointsDay: { date: '', count: 0 }, pointGames: [],
     createdAt: Date.now(),
   };
+  applyOwnerGrant(user);
   await store.saveUser(user);
   const token = await newSession(user);
   res.json({ ok: true, token, user: publicUser(user) });
@@ -1888,6 +1905,7 @@ app.post('/api/auth/login', async (req, res) => {
   if (!user || !verifyPassword(password, user.passHash)) {
     return res.status(401).json({ ok: false, error: 'BAD_CREDENTIALS' });
   }
+  applyOwnerGrant(user);
   const token = await newSession(user);
   res.json({ ok: true, token, user: publicUser(user) });
 });
@@ -1924,7 +1942,8 @@ app.post('/api/auth/prefs', async (req, res) => {
 app.get('/api/leaderboard', (req, res) => {
   res.set('Cache-Control', NO_CACHE);
   const players = store.allUsers()
-    .map((u) => ({ username: u.username, avatar: u.avatar, rating: u.rating, points: ensureUserFields(u).points, wins: u.wins, losses: u.losses, draws: u.draws, games: u.wins + u.losses + u.draws }))
+    .filter((u) => !isOwnerUsername(u.username) && !u.owner)
+    .map((u) => ({ username: u.username, avatar: u.avatar, rating: u.rating, points: ensureUserFields(u).points, crowns: u.points, owner: false, wins: u.wins, losses: u.losses, draws: u.draws, games: u.wins + u.losses + u.draws }))
     .sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.username.localeCompare(b.username))
     .slice(0, 50);
   res.json({ ok: true, appVersion: APP_VERSION, players });
@@ -2397,6 +2416,9 @@ io.on('connection', (socket) => {
       nickname: actor.role === 'spectator'
         ? (actor.spectator.account || actor.spectator.name || 'مشاهد')
         : (room.seats[color].account || room.seats[color].nickname || ''),
+      owner: isOwnerUsername(actor.role === 'spectator'
+        ? (actor.spectator.account || '')
+        : (room.seats[color].account || '')),
       text,
       ts: Date.now(),
     };
@@ -2570,4 +2592,4 @@ async function start() {
 }
 if (require.main === module) start().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { app, server, io, store, start, _test: { validUsername, normalizeUsername, pointsFor, STORE_CATALOG, storeItem, abilityMove, awardPoints, ensureUserFields, eloDelta, random960Arrangement, fen960, castling960Of, castling960Moves, freshVariant, publicUser, maybeSettleRating, hashPassword, verifyPassword,  constrainedMoves, cardValidTargets, drawCard, applyCardTarget, evaluateCardsPosition, freshCards, freshCaptured, positionKey, applyMove, enterMateFlow, maybeEnterMateFlow, evaluateRescue, safeKingSquares, attackerSquares, stormShuffle, publicState, fogVisibleSquares, advanceCardsTurn, isMated } };
+module.exports = { app, server, io, store, start, _test: { validUsername, normalizeUsername, pointsFor, STORE_CATALOG, storeItem, abilityMove, awardPoints, ensureUserFields, eloDelta, random960Arrangement, fen960, castling960Of, castling960Moves, freshVariant, publicUser, applyOwnerGrant, isOwnerUsername, OWNER_USERNAME, OWNER_CROWNS_GRANT, maybeSettleRating, hashPassword, verifyPassword,  constrainedMoves, cardValidTargets, drawCard, applyCardTarget, evaluateCardsPosition, freshCards, freshCaptured, positionKey, applyMove, enterMateFlow, maybeEnterMateFlow, evaluateRescue, safeKingSquares, attackerSquares, stormShuffle, publicState, fogVisibleSquares, advanceCardsTurn, isMated } };

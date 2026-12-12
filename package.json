@@ -1,6 +1,6 @@
 {
   "name": "chess-platform",
-  "version": "1.6.0",
+  "version": "1.6.2",
   "private": true,
   "description": "Premium installable online chess platform (Arabic + English): Classic, Dice, Luck Cards (13 cards), King of the Hill, Three-Check and Chess960, accounts with Elo ratings and leaderboard, themes, in-game chat, real multiplayer rooms, transparent AI toggle, Stockfish computer play",
   "license": "GPL-3.0-or-later",

@@ -98,8 +98,8 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
   assert.match(healthRes.headers.get('cache-control') || '', /no-store/);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.appVersion, '1.6.0');
-  assert.equal(health.version, '1.6.0');
+  assert.equal(health.appVersion, '1.6.2');
+  assert.equal(health.version, '1.6.2');
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
   assert.equal(wasm.status, 200);
   assert.ok((await wasm.arrayBuffer()).byteLength > 100000);
@@ -524,7 +524,7 @@ test('dice: reconnect restores roll value and remaining moves; rematch keeps dic
 
 test('cache busting: versioned assets, no-store app files, long-cache icons only', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.6.0');
+  assert.equal(pkg.version, '1.6.2');
   const indexHtml = await (await fetch(BASE + '/')).text();
   assert.match(indexHtml, new RegExp('/styles\\.css\\?v=' + pkg.version.replaceAll('.', '\\.')));
   assert.match(indexHtml, new RegExp('/app\\.js\\?v=' + pkg.version.replaceAll('.', '\\.')));
@@ -545,15 +545,15 @@ test('cache busting: versioned assets, no-store app files, long-cache icons only
     await r.arrayBuffer();
   }
   const appJs = await (await fetch(BASE + '/app.js?v=' + pkg.version)).text();
-  assert.match(appJs, /const APP_VERSION = '1\.6.0'/);
+  assert.match(appJs, /const APP_VERSION = '1\.6.2'/);
   assert.match(appJs, /checkServerVersion\(state\.appVersion\)/);
   assert.match(appJs, /updateViaCache:'none'/);
   assert.match(appJs, /registration\.update\(\)/);
   assert.match(appJs, /يتوفر تحديث جديد للعبة/);
   const sw = await (await fetch(BASE + '/sw.js')).text();
-  assert.match(sw, /chess-kings-v4-1\.6.0/);
-  assert.match(sw, /\/app\.js\?v=1\.6.0/);
-  assert.match(sw, /\/styles\.css\?v=1\.6.0/);
+  assert.match(sw, /chess-kings-v4-1\.6.2/);
+  assert.match(sw, /\/app\.js\?v=1\.6.2/);
+  assert.match(sw, /\/styles\.css\?v=1\.6.2/);
   // Room state carries the server version for the client handshake, and a
   // fresh joiner of a Luck Cards room sees cards mode (not Classic).
   const g = await makeGame({ gameMode: 'cards' });
@@ -1212,7 +1212,7 @@ test('chat: XSS stripped, length limit, non-member rejected, rate limited', asyn
   assert.equal(res.ok, false); assert.equal(res.error, 'RATE_LIMITED');
 });
 
-/* ---------------- v1.6.0: accounts, variants, themes ---------------- */
+/* ---------------- v1.6.2: accounts, variants, themes ---------------- */
 async function authPost(pathname, body) {
   const r = await fetch(BASE + pathname, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
@@ -1365,7 +1365,7 @@ test('v1.6 themes/pieces/version visible in UI strings', async () => {
   for (const mode of ['koth', 'threecheck', 'chess960']) {
     assert.equal((indexHtml.match(new RegExp('data-gamemode="' + mode + '"', 'g')) || []).length, 2, mode + ' in both flows');
   }
-  assert.match(indexHtml, /id="versionLabel"[^>]*>الإصدار 1\.6.0</);
+  assert.match(indexHtml, /id="versionLabel"[^>]*>الإصدار 1\.6.2</);
   assert.match(indexHtml, /id="accountBtn"/);
   const appJs = await (await fetch(BASE + '/app.js')).text();
   assert.match(appJs, /الاسم لازم يكون ثلاثة أسماء/);
@@ -1378,7 +1378,7 @@ test('v1.6 themes/pieces/version visible in UI strings', async () => {
   }
 });
 
-/* ---------------- v1.6.0: tournament, points, store, abilities ---------------- */
+/* ---------------- v1.6.2: tournament, points, store, abilities ---------------- */
 async function seedPoints(account, points, owned = [], cosmetics = {}) {
   const exp = await (await fetch(BASE + '/api/admin/export-users', {
     headers: { 'x-admin-secret': 'test-admin-secret' } })).json();
@@ -1394,12 +1394,12 @@ async function seedPoints(account, points, owned = [], cosmetics = {}) {
 
 test('v1.6 points math, catalog size/prices, footer/instagram/video/pacing', async () => {
   const { _test } = require('../server.js');
-  assert.equal(_test.pointsFor('win', 'friend', 'cards').total, 35);
-  assert.equal(_test.pointsFor('win', 'beginner', 'classic').total, 10);
-  assert.equal(_test.pointsFor('win', 'expert', 'classic').total, 25);
-  assert.equal(_test.pointsFor('win', 'friend', 'dice').total, 22);
-  assert.equal(_test.pointsFor('draw', 'friend', 'cards').total, 18);
-  assert.equal(_test.pointsFor('loss', 'friend', 'cards').total, 2);
+  assert.equal(_test.pointsFor('win', 'friend', 'cards').total, 105);
+  assert.equal(_test.pointsFor('win', 'beginner', 'classic').total, 35);
+  assert.equal(_test.pointsFor('win', 'expert', 'classic').total, 80);
+  assert.equal(_test.pointsFor('win', 'friend', 'dice').total, 70);
+  assert.equal(_test.pointsFor('draw', 'friend', 'cards').total, 53);
+  assert.equal(_test.pointsFor('loss', 'friend', 'cards').total, 5);
   const cat = await (await fetch(BASE + '/api/store/catalog')).json();
   assert.equal(cat.ok, true);
   for (const piece of ['p','n','b','r','q','k']) {
@@ -1429,13 +1429,13 @@ test('v1.6 store buy/insufficient/equip persistence + computer points idempotent
     body: JSON.stringify({ itemId }) }).then((r) => r.json());
   let r = await buy('p-outfit-1');
   assert.equal(r.ok, false); assert.equal(r.error, 'INSUFFICIENT_POINTS');
-  // Earn computer points: expert + cards win = 35, duplicate gameId ignored.
+  // Earn computer points: expert + cards win = 105, duplicate gameId ignored.
   const claim = () => fetch(BASE + '/api/points/computer', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.token },
     body: JSON.stringify({ gameId: 'game-' + A.username, result: 'win', level: 'expert', mode: 'cards' }) })
     .then((x) => x.json());
   r = await claim();
-  assert.equal(r.award.awarded, 35);
+  assert.equal(r.award.awarded, 105);
   r = await claim();
   assert.equal(r.duplicate, true);
   await seedPoints(A, 1000);
@@ -1487,16 +1487,16 @@ test('v1.6 tournament: creator spectates, two players play, spectator chats but 
   assert.equal(res.state.chat.length, 2);
 });
 
-test('v1.6 friend points breakdown on finish (cards win 35, loss 2)', async () => {
+test('v1.6 friend points breakdown on finish (cards win 105, loss 5)', async () => {
   const A = await makeAccount('نقاط'), B = await makeAccount('خصم');
   const g = await makeGame({ gameMode: 'cards', accountTokenA: A.token, accountTokenB: B.token });
   const res = await emit(g.b, 'resign', { code: g.code, token: g.bToken });
-  assert.equal(res.state.pointsAward.w.awarded, 35);
-  assert.equal(res.state.pointsAward.w.opponent, 20);
-  assert.equal(res.state.pointsAward.w.mode, 15);
-  assert.equal(res.state.pointsAward.b.awarded, 2);
+  assert.equal(res.state.pointsAward.w.awarded, 105);
+  assert.equal(res.state.pointsAward.w.opponent, 60);
+  assert.equal(res.state.pointsAward.w.mode, 45);
+  assert.equal(res.state.pointsAward.b.awarded, 5);
   const me = await (await fetch(BASE + '/api/auth/me', { headers: { Authorization: 'Bearer ' + A.token } })).json();
-  assert.equal(me.user.points, 35);
+  assert.equal(me.user.points, 105);
 });
 
 test('v1.6 pawn sideways + king cloak ability moves server-validated, unrated Elo', async () => {
@@ -1549,4 +1549,67 @@ test('v1.6 backup export/import requires admin secret', async () => {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ users: data.users }) });
   assert.equal(r.status, 403);
+});
+
+test('1.6.2 Crowns visibility: mode/level badges, friend note, store panel strings', async () => {
+  const indexHtml = await (await fetch(BASE + '/')).text();
+  for (const pts of [10,20,25,30,45]) assert.match(indexHtml, new RegExp('pts-badge" data-pts="' + pts + '"'), 'mode badge ' + pts);
+  for (const pts of [15,30,45,60]) assert.match(indexHtml, new RegExp('pts-badge" data-pts="' + pts + '"'), 'level badge ' + pts);
+  assert.equal((indexHtml.match(/pts-badge/g) || []).length, 16, '12 mode + 4 level badges');
+  assert.match(indexHtml, /friendWinPoints/);
+  const appJs = await (await fetch(BASE + '/app.js?v=1.6.2')).text();
+  for (const key of ['pointsHowTitle','pointsWinFormula','pointsExample','pointsDailyNote','pointsBadge','pointsDetail','computerAward'])
+    assert.ok(appJs.includes(key), key);
+  assert.ok(appJs.includes('كيف تكسب التيجان؟'));
+  assert.ok(appJs.includes('How do you earn Crowns?'));
+  assert.ok(appJs.includes('crown-coin') && appJs.includes('ownerBadge'));
+  assert.ok(!appJs.includes('🪙'), 'no old coin emoji in UI');
+});
+
+
+test('1.6.2 owner account: one-time 1,000,000 Crowns, badge data, leaderboard exclusion', async () => {
+  const ownerName = 'جهاد ماهر حماد';
+  let r = await authPost('/api/auth/register', { username: '  جهاد   ماهر   حماد ', password: 'owner-test-code', avatar: '👑' });
+  assert.equal(r.data.ok, true, JSON.stringify(r.data));
+  assert.equal(r.data.user.username, ownerName);
+  assert.equal(r.data.user.owner, true);
+  assert.equal(r.data.user.points, 1000000);
+  assert.equal(r.data.user.crowns, 1000000);
+  const ownerToken = r.data.token;
+  // Spend, then log in again: grant must NOT repeat.
+  const catalog = await (await fetch(BASE + '/api/store/catalog')).json();
+  const item = catalog.items[0];
+  const buy = await fetch(BASE + '/api/store/buy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ownerToken },
+    body: JSON.stringify({ itemId: item.id }),
+  });
+  const buyData = await buy.json();
+  assert.equal(buyData.ok, true, JSON.stringify(buyData));
+  assert.equal(buyData.user.points, 1000000 - item.price);
+  r = await authPost('/api/auth/login', { username: ownerName, password: 'owner-test-code' });
+  assert.equal(r.data.ok, true);
+  assert.equal(r.data.user.owner, true);
+  assert.equal(r.data.user.points, 1000000 - item.price, 'owner grant is idempotent after spending');
+  // Excluded from leaderboard ranking.
+  const board = await (await fetch(BASE + '/api/leaderboard')).json();
+  assert.ok(!board.players.some((x) => x.username === ownerName), 'owner excluded from leaderboard');
+  // Seat + chat carry owner flag for the badge.
+  const g = await makeGame({ accountTokenA: r.data.token });
+  assert.equal(g.joined.state.seats.w.owner, true);
+  const chat = await emit(g.a, 'chatMessage', { code: g.code, token: g.aToken, text: 'مرحبا' });
+  assert.equal(chat.ok, true, JSON.stringify(chat));
+  assert.equal(chat.message.owner, true);
+  // Unit: pre-existing owner account (no grant yet) is granted once on apply/login path.
+  const { _test } = require('../server.js');
+  const legacy = { username: ownerName, points: 25, owned: [], cosmetics: {}, history: [] };
+  assert.equal(_test.applyOwnerGrant(legacy), true);
+  assert.equal(legacy.points, 1000025);
+  assert.equal(legacy.owner, true);
+  legacy.points -= 500000;
+  assert.equal(_test.applyOwnerGrant(legacy), false);
+  assert.equal(legacy.points, 500025, 'never re-grants');
+  const normal = { username: 'لاعب عادي جدا', points: 0, owned: [], cosmetics: {}, history: [] };
+  assert.equal(_test.applyOwnerGrant(normal), false);
+  assert.equal(normal.points, 0);
 });

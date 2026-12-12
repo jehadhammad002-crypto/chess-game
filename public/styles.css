@@ -423,3 +423,23 @@ body[data-pieces="minimal"] .piece.b{color:#222222;-webkit-text-fill-color:#2222
 .store-buy{width:100%}
 .howto-video{width:100%;max-height:70vh;border-radius:12px;background:#000}
 @media (max-width:560px){.store-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}.outfit-badge{font-size:9px}}
+
+/* Crowns (تيجان) currency + owner badge (1.6.2) */
+.pts-badge{display:inline-block;margin-top:4px;padding:2px 10px;border-radius:999px;background:linear-gradient(135deg,#f5c542,#b8860b);color:#1a1206;font-weight:800;font-size:13px;line-height:1.5;white-space:nowrap}
+.pts-note{color:#f5c542;font-weight:700}
+.points-panel{border:2px solid rgba(245,197,66,.45);border-radius:var(--radius);padding:14px 16px;margin:0 auto 14px;max-width:640px;background:linear-gradient(160deg,rgba(245,197,66,.10),rgba(255,255,255,.03));text-align:start}
+.points-panel h3{margin:0 0 4px;text-align:center;color:#f5c542}
+.points-panel h4{margin:8px 0 6px;color:#f5c542;font-size:15px}
+.pts-formula{text-align:center;font-weight:800;margin:0 0 6px}
+.pts-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px}
+.pts-row{display:flex;justify-content:space-between;gap:10px;padding:3px 2px;border-bottom:1px dashed rgba(245,197,66,.22)}
+.pts-row strong{color:#f5c542}
+.pts-note-line{margin:8px 0 0;color:var(--ivory-dim);font-size:14px;text-align:center}
+.pts-example{margin:8px 0 0;text-align:center;font-weight:800;color:#f5c542}
+@media (max-width:520px){.pts-cols{grid-template-columns:1fr}}
+
+.crown-coin{display:inline-flex;align-items:center;justify-content:center;width:1.25em;height:1.25em;border-radius:50%;vertical-align:-.28em;background:radial-gradient(circle at 35% 30%,#fff3b0 0,#f5c542 45%,#c99312 78%,#8a5a00 100%);border:1px solid #ffe08a;box-shadow:inset 0 0 0 2px rgba(122,75,0,.35),0 1px 3px rgba(0,0,0,.45);color:#6b4200}
+.crown-coin svg{width:.78em;height:.78em;fill:currentColor;display:block}
+.crown-coin.small{width:1.05em;height:1.05em}
+.crown-coin.big{width:1.55em;height:1.55em}
+.owner-badge{display:inline-block;padding:2px 8px;border-radius:999px;background:linear-gradient(135deg,#f5c542,#b8860b);color:#241a00;font-weight:800;font-size:.78em;vertical-align:middle;box-shadow:0 1px 4px rgba(0,0,0,.35)}

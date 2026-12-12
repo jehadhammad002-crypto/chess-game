@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=1.6.0">
+<link rel="stylesheet" href="/styles.css?v=1.6.2">
 <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
 </head>
 <body>
@@ -72,7 +72,7 @@
       <button class="mode-card" id="modeStore">
         <span class="mode-icon gold">🛍️</span>
         <strong data-i18n="store">المتجر الفخم</strong>
-        <small data-i18n="points">نقاطي</small>
+        <small data-i18n="points">تيجاني</small>
       </button>
     </div>
     <div class="home-extra">
@@ -88,44 +88,51 @@
     <button class="back-btn" data-back data-i18n="back">→ رجوع</button>
     <h2 data-i18n="vsComputer">العب ضد الكمبيوتر</h2>
     <h3 data-i18n="chooseMode">اختر وضع اللعب</h3>
+    <p class="hint pts-note" data-i18n="pointsFormulaHint">تيجان الفوز = تيجان الخصم + تيجان النمط المكتوبة على البطاقات.</p>
     <div class="game-mode-grid" id="computerModeSeg" role="radiogroup">
       <button class="game-mode-card active" data-gamemode="classic">
         <span class="game-mode-icon">♟︎</span>
         <strong data-i18n="classicMode">كلاسيكي</strong>
         <small data-i18n="classicModeSub">شطرنج تقليدي: حركة واحدة في كل دور.</small>
+        <span class="pts-badge" data-pts="20"></span>
       </button>
       <button class="game-mode-card" data-gamemode="dice">
         <span class="game-mode-icon">🎲</span>
         <strong data-i18n="diceMode">بالنرد</strong>
         <small data-i18n="diceModeSub">ارمِ النرد في دورك والعب عدد الحركات الذي يظهر لك ورا بعضها. الكش ينهي الدور فوراً.</small>
+        <span class="pts-badge" data-pts="10"></span>
       </button>
       <button class="game-mode-card" data-gamemode="cards">
         <span class="game-mode-icon">🃏</span>
         <strong data-i18n="cardsMode">بطاقات الحظ</strong>
         <small data-i18n="cardsModeSub">اسحب بطاقة عشوائية في دورك من 13 بطاقة مجنونة: قنبلة، سرقة دور، عاصفة، درع ملك، ضباب حرب، بوابات وأكثر.</small>
+        <span class="pts-badge" data-pts="45"></span>
       </button>
       <button class="game-mode-card" data-gamemode="koth">
         <span class="game-mode-icon">👑</span>
         <strong data-i18n="kothMode">ملك التلة</strong>
         <small data-i18n="kothModeSub">أوصل ملكك للمربعات الأربعة في نص الرقعة وافوز فوراً.</small>
+        <span class="pts-badge" data-pts="25"></span>
       </button>
       <button class="game-mode-card" data-gamemode="threecheck">
         <span class="game-mode-icon">⚔️</span>
         <strong data-i18n="threecheckMode">ثلاث كشات</strong>
         <small data-i18n="threecheckModeSub">اعمل كش على خصمك 3 مرات وافوز فوراً.</small>
+        <span class="pts-badge" data-pts="25"></span>
       </button>
       <button class="game-mode-card" data-gamemode="chess960">
         <span class="game-mode-icon">🎲</span>
         <strong data-i18n="chess960Mode">شطرنج 960</strong>
         <small data-i18n="chess960ModeSub">ترتيب قطع عشوائي كل مباراة، والتبييت بقواعده الخاصة.</small>
+        <span class="pts-badge" data-pts="30"></span>
       </button>
     </div>
     <h3 data-i18n="chooseLevel">اختر مستوى الكمبيوتر</h3>
     <div class="level-grid" id="levelGrid">
-      <button class="level-card" data-level="beginner"><strong data-i18n="beginner">مبتدئ</strong><small>~800–1000 Elo</small></button>
-      <button class="level-card" data-level="intermediate"><strong data-i18n="intermediate">متوسط</strong><small>~1200–1500 Elo</small></button>
-      <button class="level-card" data-level="advanced"><strong data-i18n="advanced">متقدم</strong><small>~1700–2000 Elo</small></button>
-      <button class="level-card" data-level="expert"><strong data-i18n="expert">خبير</strong><small data-i18n="expertSub">أقوى إعداد عملي</small></button>
+      <button class="level-card" data-level="beginner"><strong data-i18n="beginner">مبتدئ</strong><small>~800–1000 Elo</small><span class="pts-badge" data-pts="15"></span></button>
+      <button class="level-card" data-level="intermediate"><strong data-i18n="intermediate">متوسط</strong><small>~1200–1500 Elo</small><span class="pts-badge" data-pts="30"></span></button>
+      <button class="level-card" data-level="advanced"><strong data-i18n="advanced">متقدم</strong><small>~1700–2000 Elo</small><span class="pts-badge" data-pts="45"></span></button>
+      <button class="level-card" data-level="expert"><strong data-i18n="expert">خبير</strong><small data-i18n="expertSub">أقوى إعداد عملي</small><span class="pts-badge" data-pts="60"></span></button>
     </div>
     <h3 data-i18n="yourColor">لونك</h3>
     <div class="seg" id="sideSeg">
@@ -144,36 +151,43 @@
       <div class="panel-card">
         <h3 data-i18n="createRoom">إنشاء غرفة</h3>
         <label data-i18n="chooseMode">اختر وضع اللعب</label>
+        <p class="hint pts-note" data-i18n="friendWinPoints">الفوز على صديق +60 تاجاً، وتُضاف تيجان النمط المكتوبة على كل بطاقة.</p>
         <div class="game-mode-grid compact" id="friendModeSeg" role="radiogroup">
           <button class="game-mode-card active" data-gamemode="classic">
             <span class="game-mode-icon">♟︎</span>
             <strong data-i18n="classicMode">كلاسيكي</strong>
             <small data-i18n="classicModeSub">شطرنج تقليدي: حركة واحدة في كل دور.</small>
+        <span class="pts-badge" data-pts="20"></span>
           </button>
           <button class="game-mode-card" data-gamemode="dice">
             <span class="game-mode-icon">🎲</span>
             <strong data-i18n="diceMode">بالنرد</strong>
             <small data-i18n="diceModeSub">ارمِ النرد في دورك والعب عدد الحركات الذي يظهر لك ورا بعضها. الكش ينهي الدور فوراً.</small>
+        <span class="pts-badge" data-pts="10"></span>
           </button>
           <button class="game-mode-card" data-gamemode="cards">
             <span class="game-mode-icon">🃏</span>
             <strong data-i18n="cardsMode">بطاقات الحظ</strong>
             <small data-i18n="cardsModeSub">اسحب بطاقة عشوائية في دورك من 13 بطاقة مجنونة: قنبلة، سرقة دور، عاصفة، درع ملك، ضباب حرب، بوابات وأكثر.</small>
+        <span class="pts-badge" data-pts="45"></span>
           </button>
           <button class="game-mode-card" data-gamemode="koth">
             <span class="game-mode-icon">👑</span>
             <strong data-i18n="kothMode">ملك التلة</strong>
             <small data-i18n="kothModeSub">أوصل ملكك للمربعات الأربعة في نص الرقعة وافوز فوراً.</small>
+        <span class="pts-badge" data-pts="25"></span>
           </button>
           <button class="game-mode-card" data-gamemode="threecheck">
             <span class="game-mode-icon">⚔️</span>
             <strong data-i18n="threecheckMode">ثلاث كشات</strong>
             <small data-i18n="threecheckModeSub">اعمل كش على خصمك 3 مرات وافوز فوراً.</small>
+        <span class="pts-badge" data-pts="25"></span>
           </button>
           <button class="game-mode-card" data-gamemode="chess960">
             <span class="game-mode-icon">🎲</span>
             <strong data-i18n="chess960Mode">شطرنج 960</strong>
             <small data-i18n="chess960ModeSub">ترتيب قطع عشوائي كل مباراة، والتبييت بقواعده الخاصة.</small>
+        <span class="pts-badge" data-pts="30"></span>
           </button>
         </div>
         <label data-i18n="timeControl">الوقت لكل لاعب</label>
@@ -298,7 +312,7 @@
   </section>
 </main>
 
-<footer class="footer"><span data-i18n="footer">شطرنج الملوك — محرك Stockfish مفتوح المصدر (GPL-3.0)</span> · <span id="versionLabel" dir="ltr">الإصدار 1.6.0</span></footer>
+<footer class="footer"><span data-i18n="footer">شطرنج الملوك — محرك Stockfish مفتوح المصدر (GPL-3.0)</span> · <span id="versionLabel" dir="ltr">الإصدار 1.6.2</span></footer>
 
 <!-- MODAL -->
 <div id="modalBackdrop" class="modal-backdrop hidden">
@@ -321,6 +335,6 @@
 <div id="toast" class="toast hidden"></div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script type="module" src="/app.js?v=1.6.0"></script>
+<script type="module" src="/app.js?v=1.6.2"></script>
 </body>
 </html>
