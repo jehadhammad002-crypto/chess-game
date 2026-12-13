@@ -1,6 +1,6 @@
 import { Chess } from '/vendor/chess.js';
 
-const APP_VERSION = '1.6.3';
+const APP_VERSION = '1.6.4';
 const AI_MOVE_DELAY_MS = 1100; // visible pacing between computer/AI moves
 
 /* ============ i18n: العربية + English only ============ */
@@ -8,7 +8,9 @@ const STR = {
   ar: {
     appName:'شطرنج الملوك', appTag:'منصة شطرنج أونلاين', welcome:'مرحباً بك', settings:'الإعدادات',
     rules:'قوانين الشطرنج', howTo:'طريقة اللعب', support:'الدعم',
-    heroTitle:'لعبة الملوك، بتجربة تليق بها',
+    heroTitle:'شطرنج الملوك: لعبة الملوك، بتجربة تليق بها',
+    seoTitle:'شطرنج الملوك | لعبة شطرنج أونلاين مجانية مع صديق أو ضد الكمبيوتر', seoDescription:'العب شطرنج الملوك مجاناً أونلاين: ضد الكمبيوتر بمحرك Stockfish أو مع صديق برابط دعوة. أوضاع كلاسيكي ونرد وبطاقات حظ وملك التلة وثلاث كشات وشطرنج 960.',
+    seoLandingTitle:'شطرنج أونلاين مجاني، ضد الكمبيوتر أو مع صديق', seoLandingText:'شطرنج الملوك لعبة شطرنج عربية مجانية تعمل مباشرة في المتصفح. تحدَّ محرك Stockfish بأربعة مستويات، أو أنشئ غرفة خاصة وادعُ صديقك برابط واحد للعب المباشر، مع حسابات وتصنيف Elo وتيجان ومتجر وغرفة بطولات للمشاهدة والشات.', seoModeClassic:'الكلاسيكي: شطرنج تقليدي كامل القوانين، حركة واحدة في كل دور.', seoModeDice:'النرد: ارمِ النرد والعب عدد الحركات الذي يظهر لك على التوالي.', seoModeCards:'بطاقات الحظ: 13 بطاقة مفاجئة مثل القنبلة وسرقة الدور ودرع الملك وضباب الحرب والبوابات.', seoModeVariants:'ملك التلة وثلاث كشات وشطرنج 960: أوضاع سريعة ومتنوعة تغيّر طريقة الفوز وبداية كل مباراة.',
     heroSub:'العب ضد محرك شطرنج حقيقي، أو أنشئ غرفة خاصة وادعُ صديقك برابط واحد. العب كضيف أو بحساب وتيجان وصدارة.',
     vsComputer:'العب ضد الكمبيوتر', vsComputerSub:'أربعة مستويات قوة حقيقية بمحرك Stockfish',
     vsFriend:'العب مع صديق', vsFriendSub:'غرفة خاصة ورابط دعوة ومزامنة مباشرة',
@@ -179,7 +181,9 @@ const STR = {
   en: {
     appName:'Chess Kings', appTag:'Online chess platform', welcome:'Welcome', settings:'Settings',
     rules:'Chess rules', howTo:'How to play', support:'Support',
-    heroTitle:'The game of kings, as it deserves',
+    heroTitle:'Chess Kings: the game of kings, as it deserves',
+    seoTitle:'Chess Kings | Free Online Chess vs Computer or a Friend', seoDescription:'Play Chess Kings free online against the Stockfish computer engine or with a friend by invite link. Classic, Dice, Luck Cards, King of the Hill, Three-Check and Chess960 modes.',
+    seoLandingTitle:'Free online chess, against the computer or a friend', seoLandingText:'Chess Kings is a free chess game that runs directly in your browser. Challenge the Stockfish engine at four levels, or create a private room and invite a friend with one link for live play, with accounts, Elo ratings, Crowns, a store and a tournament room for spectating and chat.', seoModeClassic:'Classic: full traditional chess rules, one move per turn.', seoModeDice:'Dice: roll the die and play that many moves in a row.', seoModeCards:'Luck Cards: 13 surprise cards such as Bomb, Steal Turn, King Shield, Fog of War and Portals.', seoModeVariants:'King of the Hill, Three-Check and Chess960: fast, varied modes that change how you win and how every game begins.',
     heroSub:'Play against a real chess engine, or create a private room and invite a friend with one link — no sign-up.',
     vsComputer:'Play vs Computer', vsComputerSub:'Four real strength levels with the Stockfish engine',
     vsFriend:'Play with a Friend', vsFriendSub:'Private room, invite link and live sync',
@@ -376,6 +380,8 @@ const settings = Object.assign(
   JSON.parse(localStorage.getItem('chessKings.settings') || '{}'));
 // Only العربية and English exist; migrate any older preference to Arabic.
 if (settings.lang !== 'ar' && settings.lang !== 'en') settings.lang = 'ar';
+const urlLang = new URLSearchParams(location.search).get('lang');
+if (urlLang === 'ar' || urlLang === 'en') settings.lang = urlLang;
 if (!['classic','emerald','slate','royal','desert','ocean'].includes(settings.theme)) settings.theme = 'classic';
 if (!['classic','royal','neon','minimal'].includes(settings.pieceSet)) settings.pieceSet = 'classic';
 const t = (k) => (STR[settings.lang] && STR[settings.lang][k]) || STR.ar[k] || k;
@@ -681,9 +687,16 @@ function show(view){
 function applyLanguage(){
   document.documentElement.lang = settings.lang === 'en' ? 'en' : 'ar';
   document.documentElement.dir = settings.lang === 'en' ? 'ltr' : 'rtl';
-  document.title = t('appName');
+  document.title = t('seoTitle');
   const meta = document.querySelector('meta[name="description"]');
-  if (meta) meta.setAttribute('content', t('heroSub'));
+  if (meta) meta.setAttribute('content', t('seoDescription'));
+  if (location.pathname === '/' || location.pathname === '/index.html') {
+    const url = new URL(location.href);
+    if (settings.lang === 'en') url.searchParams.set('lang', 'en'); else url.searchParams.delete('lang');
+    history.replaceState(null, '', url.pathname + url.search + url.hash);
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.href = 'https://chess-platform-qrvk.onrender.com/' + (settings.lang === 'en' ? '?lang=en' : '');
+  }
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('.pts-badge[data-pts]').forEach((el) => { el.innerHTML = crownCoin('small') + ' ' + escapeHtml(t('pointsBadge').replace('{n}', el.dataset.pts)); });
   $('#langBtn').textContent = settings.lang === 'ar' ? 'English' : 'العربية';

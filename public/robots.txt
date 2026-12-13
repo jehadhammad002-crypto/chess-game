@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /healthz
+Disallow: /vendor/
+
+Sitemap: https://chess-platform-qrvk.onrender.com/sitemap.xml

@@ -1842,7 +1842,7 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
+      scriptSrc: ["'self'", "'wasm-unsafe-eval'", "'sha256-mo8odo93bKJDCf9SnPWq/wYhmp3kN+Zfk3FqmHnbBA4='"],
       workerSrc: ["'self'", 'blob:'],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com'],
@@ -1859,6 +1859,41 @@ app.get('/vendor/chess.js', (req, res) => res.set('Cache-Control', NO_CACHE).sen
 app.get('/vendor/stockfish.wasm.js', (req, res) => res.set('Cache-Control', NO_CACHE).sendFile(vendor('stockfish.js/stockfish.wasm.js')));
 app.get('/vendor/stockfish.wasm', (req, res) => res.type('application/wasm').set('Cache-Control', NO_CACHE).sendFile(vendor('stockfish.js/stockfish.wasm')));
 app.get('/vendor/stockfish.js', (req, res) => res.set('Cache-Control', NO_CACHE).sendFile(vendor('stockfish.js/stockfish.js')));
+
+
+/* ---- SEO: indexable homepage, noindex rooms/unknown routes ---- */
+const SITE_URL = 'https://chess-platform-qrvk.onrender.com';
+const INDEX_TEMPLATE = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+function sendIndex(req, res) {
+  const isHome = req.path === '/' || req.path === '/index.html';
+  const isEnglish = isHome && req.query && req.query.lang === 'en';
+  let html = INDEX_TEMPLATE;
+  if (isEnglish) {
+    html = html
+      .replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">')
+      .replaceAll('شطرنج الملوك | لعبة شطرنج أونلاين مجانية مع صديق أو ضد الكمبيوتر', 'Chess Kings | Free Online Chess vs Computer or a Friend')
+      .replaceAll('العب شطرنج الملوك مجاناً أونلاين: ضد الكمبيوتر بمحرك Stockfish أو مع صديق برابط دعوة. أوضاع كلاسيكي ونرد وبطاقات حظ وملك التلة وثلاث كشات وشطرنج 960.', 'Play Chess Kings free online against the Stockfish computer engine or with a friend by invite link. Classic, Dice, Luck Cards, King of the Hill, Three-Check and Chess960 modes.')
+      .replace('<meta property="og:locale" content="ar_AR">', '<meta property="og:locale" content="en_US">')
+      .replace('<meta property="og:locale:alternate" content="en_US">', '<meta property="og:locale:alternate" content="ar_AR">')
+      .replace(`<link rel="canonical" href="${SITE_URL}/">`, `<link rel="canonical" href="${SITE_URL}/?lang=en">`)
+      .replace(`<meta property="og:url" content="${SITE_URL}/">`, `<meta property="og:url" content="${SITE_URL}/?lang=en">`);
+  }
+  if (!isHome) {
+    // Private room/invite and unknown SPA routes must never be indexed.
+    html = html
+      .replace('<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">', '<meta name="robots" content="noindex, nofollow, noarchive">')
+      .replace('<meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">', '<meta name="googlebot" content="noindex, nofollow, noarchive">');
+  }
+  res.set('Cache-Control', NO_CACHE)
+    .set('X-Robots-Tag', isHome ? 'index, follow' : 'noindex, nofollow, noarchive')
+    .type('html')
+    .send(html);
+}
+app.get(['/', '/index.html'], sendIndex);
+app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', NO_CACHE)
+  .sendFile(path.join(__dirname, 'public', 'robots.txt')));
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').set('Cache-Control', NO_CACHE)
+  .sendFile(path.join(__dirname, 'public', 'sitemap.xml')));
 
 app.get('/healthz', (req, res) => res.set('Cache-Control', NO_CACHE).json({ ok: true, appVersion: APP_VERSION, version: APP_VERSION, rooms: store.all().length, storage: process.env.DATABASE_URL ? 'postgres' : 'json' }));
 app.get('/api/rooms/:code', (req, res) => {
@@ -2075,8 +2110,6 @@ app.use(express.static(path.join(__dirname, 'public'), {
     res.set('Cache-Control', normalized.includes('/public/icons/') ? ICON_CACHE : NO_CACHE);
   },
 }));
-const sendIndex = (req, res) => res.set('Cache-Control', NO_CACHE)
-  .sendFile(path.join(__dirname, 'public', 'index.html'));
 app.get('/room/:code', sendIndex);
 app.get(/.*/, sendIndex);
 
