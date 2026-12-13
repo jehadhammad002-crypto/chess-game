@@ -1,6 +1,6 @@
 import { Chess } from '/vendor/chess.js';
 
-const APP_VERSION = '1.6.4';
+const APP_VERSION = '1.6.5';
 const AI_MOVE_DELAY_MS = 1100; // visible pacing between computer/AI moves
 
 /* ============ i18n: العربية + English only ============ */

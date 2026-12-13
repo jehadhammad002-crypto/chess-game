@@ -98,8 +98,8 @@ test('HTTP: /, /room/CODE, /healthz and static assets', async () => {
   assert.match(healthRes.headers.get('cache-control') || '', /no-store/);
   const health = await healthRes.json();
   assert.equal(health.ok, true);
-  assert.equal(health.appVersion, '1.6.4');
-  assert.equal(health.version, '1.6.4');
+  assert.equal(health.appVersion, '1.6.5');
+  assert.equal(health.version, '1.6.5');
   const wasm = await fetch(BASE + '/vendor/stockfish.wasm');
   assert.equal(wasm.status, 200);
   assert.ok((await wasm.arrayBuffer()).byteLength > 100000);
@@ -524,7 +524,7 @@ test('dice: reconnect restores roll value and remaining moves; rematch keeps dic
 
 test('cache busting: versioned assets, no-store app files, long-cache icons only', async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '1.6.4');
+  assert.equal(pkg.version, '1.6.5');
   const indexHtml = await (await fetch(BASE + '/')).text();
   assert.match(indexHtml, new RegExp('/styles\\.css\\?v=' + pkg.version.replaceAll('.', '\\.')));
   assert.match(indexHtml, new RegExp('/app\\.js\\?v=' + pkg.version.replaceAll('.', '\\.')));
@@ -545,15 +545,15 @@ test('cache busting: versioned assets, no-store app files, long-cache icons only
     await r.arrayBuffer();
   }
   const appJs = await (await fetch(BASE + '/app.js?v=' + pkg.version)).text();
-  assert.match(appJs, /const APP_VERSION = '1\.6.4'/);
+  assert.match(appJs, /const APP_VERSION = '1\.6\.5'/);
   assert.match(appJs, /checkServerVersion\(state\.appVersion\)/);
   assert.match(appJs, /updateViaCache:'none'/);
   assert.match(appJs, /registration\.update\(\)/);
   assert.match(appJs, /يتوفر تحديث جديد للعبة/);
   const sw = await (await fetch(BASE + '/sw.js')).text();
-  assert.match(sw, /chess-kings-v4-1\.6.4/);
-  assert.match(sw, /\/app\.js\?v=1\.6.4/);
-  assert.match(sw, /\/styles\.css\?v=1\.6.4/);
+  assert.match(sw, /chess-kings-v4-1\.6\.5/);
+  assert.match(sw, /\/app\.js\?v=1\.6\.5/);
+  assert.match(sw, /\/styles\.css\?v=1\.6\.5/);
   // Room state carries the server version for the client handshake, and a
   // fresh joiner of a Luck Cards room sees cards mode (not Classic).
   const g = await makeGame({ gameMode: 'cards' });
@@ -1365,7 +1365,7 @@ test('v1.6 themes/pieces/version visible in UI strings', async () => {
   for (const mode of ['koth', 'threecheck', 'chess960']) {
     assert.equal((indexHtml.match(new RegExp('data-gamemode="' + mode + '"', 'g')) || []).length, 2, mode + ' in both flows');
   }
-  assert.match(indexHtml, /id="versionLabel"[^>]*>الإصدار 1\.6.4</);
+  assert.match(indexHtml, /id="versionLabel"[^>]*>الإصدار 1\.6\.5</);
   assert.match(indexHtml, /id="accountBtn"/);
   const appJs = await (await fetch(BASE + '/app.js')).text();
   assert.match(appJs, /الاسم لازم يكون ثلاثة أسماء/);
@@ -1557,7 +1557,7 @@ test('1.6.2 Crowns visibility: mode/level badges, friend note, store panel strin
   for (const pts of [15,30,45,60]) assert.match(indexHtml, new RegExp('pts-badge" data-pts="' + pts + '"'), 'level badge ' + pts);
   assert.equal((indexHtml.match(/pts-badge/g) || []).length, 16, '12 mode + 4 level badges');
   assert.match(indexHtml, /friendWinPoints/);
-  const appJs = await (await fetch(BASE + '/app.js?v=1.6.4')).text();
+  const appJs = await (await fetch(BASE + '/app.js?v=1.6.5')).text();
   for (const key of ['pointsHowTitle','pointsWinFormula','pointsExample','pointsDailyNote','pointsBadge','pointsDetail','computerAward'])
     assert.ok(appJs.includes(key), key);
   assert.ok(appJs.includes('كيف تكسب التيجان؟'));
@@ -1636,12 +1636,12 @@ test('1.6.3 change secret code: requires current code, 8+ chars, old code stops 
   assert.equal(r.data.ok, false, 'old short code no longer works');
   r = await authPost('/api/auth/login', { username: name, password: 'long-enough-1' });
   assert.equal(r.data.ok, true, 'new code works');
-  const appJs = await (await fetch(BASE + '/app.js?v=1.6.4')).text();
+  const appJs = await (await fetch(BASE + '/app.js?v=1.6.5')).text();
   assert.ok(appJs.includes('changePassBtn') && appJs.includes('غيّر الرمز السري'));
 });
 
 
-test('1.6.4 SEO: homepage metadata/landing, robots, sitemap, room noindex', async () => {
+test('1.6.5 SEO: homepage metadata/landing, robots, sitemap, room noindex', async () => {
   const homeRes = await fetch(BASE + '/');
   assert.equal(homeRes.status, 200);
   assert.match(homeRes.headers.get('x-robots-tag') || '', /index, follow/);
@@ -1667,7 +1667,7 @@ test('1.6.4 SEO: homepage metadata/landing, robots, sitemap, room noindex', asyn
   assert.match(home, /<h1[^>]*>شطرنج الملوك:/);
   assert.match(home, /class="seo-landing"/);
   for (const phrase of ['الكلاسيكي', 'النرد', 'بطاقات الحظ', 'ملك التلة', 'ثلاث كشات', 'شطرنج 960']) assert.ok(home.includes(phrase), phrase);
-  assert.match(home, /الإصدار 1\.6\.4/);
+  assert.match(home, /الإصدار 1\.6\.5/);
 
   const english = await (await fetch(BASE + '/?lang=en')).text();
   assert.match(english, /<html lang="en" dir="ltr">/);
@@ -1697,4 +1697,10 @@ test('1.6.4 SEO: homepage metadata/landing, robots, sitemap, room noindex', asyn
   assert.match(sitemap, /<loc>https:\/\/chess-platform-qrvk\.onrender\.com\/<\/loc>/);
   assert.match(sitemap, /<loc>https:\/\/chess-platform-qrvk\.onrender\.com\/\?lang=en<\/loc>/);
   assert.doesNotMatch(sitemap, /\/room\//);
+
+  const verifyRes = await fetch(BASE + '/google83439d1fc69de304.html');
+  assert.equal(verifyRes.status, 200);
+  assert.match(verifyRes.headers.get('content-type') || '', /text\/html/);
+  assert.doesNotMatch(verifyRes.headers.get('x-robots-tag') || '', /noindex/);
+  assert.equal(await verifyRes.text(), 'google-site-verification: google83439d1fc69de304.html');
 });

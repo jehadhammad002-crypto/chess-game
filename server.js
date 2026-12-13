@@ -1894,6 +1894,10 @@ app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control',
   .sendFile(path.join(__dirname, 'public', 'robots.txt')));
 app.get('/sitemap.xml', (req, res) => res.type('application/xml').set('Cache-Control', NO_CACHE)
   .sendFile(path.join(__dirname, 'public', 'sitemap.xml')));
+// Google Search Console ownership verification: exact file, served before
+// static/SPA catch-all so it is never wrapped in index.html or noindex.
+app.get('/google83439d1fc69de304.html', (req, res) => res.type('text/html').set('Cache-Control', NO_CACHE)
+  .sendFile(path.join(__dirname, 'public', 'google83439d1fc69de304.html')));
 
 app.get('/healthz', (req, res) => res.set('Cache-Control', NO_CACHE).json({ ok: true, appVersion: APP_VERSION, version: APP_VERSION, rooms: store.all().length, storage: process.env.DATABASE_URL ? 'postgres' : 'json' }));
 app.get('/api/rooms/:code', (req, res) => {
